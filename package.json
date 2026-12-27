@@ -1,0 +1,45 @@
+{
+  "name": "workspace",
+  "version": "0.0.0",
+  "license": "MIT",
+  "private": true,
+  "workspaces": [
+    "artifacts/*",
+    "lib/*",
+    "scripts"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm run dev -w @workspace/api-server\" \"npm run dev -w @workspace/labour-code-advisor\"",
+    "build": "npm run typecheck && npm run build --workspaces --if-present",
+    "typecheck:libs": "tsc --build",
+    "typecheck": "npm run typecheck:libs && npm run typecheck -w @workspace/api-server -w @workspace/labour-code-advisor -w @workspace/mockup-sandbox -w @workspace/scripts",
+    "db:push": "npm run push -w @workspace/db",
+    "codegen": "npm run codegen -w @workspace/api-spec",
+    "create-owner": "node --env-file-if-exists=.env scripts/create-owner.mjs"
+  },
+  "dependencies": {
+    "@replit/connectors-sdk": "^0.7.0"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "cross-env": "^10.1.0",
+    "prettier": "^3.10.1",
+    "typescript": "~5.9.3"
+  },
+  "overrides": {
+    "proxy-addr@^2": "^2.0.8",
+    "source-map-js@^1": "^1.2.2",
+    "fast-uri@^3": "^3.1.9",
+    "body-parser@^2": "^2.4.0",
+    "undici@^7": "^7.30.1",
+    "qs@^6": "^6.16.1",
+    "zod@^4": "^4.6.6",
+    "brace-expansion@^5": "^5.0.12",
+    "@esbuild-kit/esm-loader": "npm:tsx@^4.21.0",
+    "esbuild": "0.28.2",
+    "js-yaml": "4.3.2"
+  }
+}
