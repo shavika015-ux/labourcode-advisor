@@ -1,0 +1,1 @@
+- [Clerk and React workspace versions](clerk-react-versions.md) — Keep Clerk's React peer range compatible with the web artifact and refresh Vite's optimized dependency cache after upgrades.

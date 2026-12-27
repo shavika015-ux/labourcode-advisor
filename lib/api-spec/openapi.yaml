@@ -1,0 +1,1104 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: enquiries
+    description: Website enquiries
+  - name: admin
+    description: Owner and staff operations
+  - name: cms
+    description: Website content management
+  - name: auth
+    description: Authenticated session audit events
+paths:
+  /auth/session-audit:
+    post:
+      operationId: recordAuthenticatedSession
+      tags: [auth]
+      summary: Record the current authenticated session in the audit log
+      responses:
+        "204":
+          description: Session recorded or already present
+        "401":
+          description: Authentication required
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /enquiries:
+    post:
+      operationId: createEnquiry
+      tags: [enquiries]
+      summary: Submit a website enquiry, booking request or newsletter signup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EnquiryInput"
+      responses:
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnquiryReceipt"
+        "400":
+          description: Invalid input
+  /admin/dashboard:
+    get:
+      operationId: getAdminDashboard
+      tags: [admin]
+      summary: Get operational dashboard metrics
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminDashboard"
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+  /admin/leads:
+    get:
+      operationId: listAdminLeads
+      tags: [admin]
+      summary: List enquiries as sales leads
+      parameters:
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: stage
+          schema:
+            type: string
+            enum: [new, contacted, proposal, won, lost]
+      responses:
+        "200":
+          description: Leads
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AdminLead" }
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+    post:
+      operationId: createAdminLead
+      tags: [admin]
+      summary: Create a lead in the owner workspace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LeadInput" }
+      responses:
+        "201":
+          description: Lead created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminLead" }
+        "400":
+          description: Invalid lead
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+  /admin/leads/{id}:
+    patch:
+      operationId: updateAdminLead
+      tags: [admin]
+      summary: Update a lead stage, owner or follow-up
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LeadUpdate" }
+      responses:
+        "200":
+          description: Lead updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminLead" }
+        "400":
+          description: Invalid lead update
+        "404":
+          description: Lead not found
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+  /admin/records:
+    get:
+      operationId: listAdminRecords
+      tags: [admin]
+      summary: List operational records
+      parameters:
+        - in: query
+          name: kind
+          required: true
+          schema:
+            $ref: "#/components/schemas/AdminRecordKind"
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: status
+          schema: { type: string }
+      responses:
+        "200":
+          description: Records
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AdminRecord" }
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+    post:
+      operationId: createAdminRecord
+      tags: [admin]
+      summary: Create an operational record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminRecordInput" }
+      responses:
+        "201":
+          description: Record created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminRecord" }
+        "400":
+          description: Invalid record
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+  /admin/records/{id}:
+    patch:
+      operationId: updateAdminRecord
+      tags: [admin]
+      summary: Update an operational record
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminRecordUpdate" }
+      responses:
+        "200":
+          description: Record updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminRecord" }
+        "400":
+          description: Invalid record update
+        "404":
+          description: Record not found
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+    delete:
+      operationId: deleteAdminRecord
+      tags: [admin]
+      summary: Delete an operational record
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Record deleted
+        "404":
+          description: Record not found
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+  /client-portal/users:
+    get:
+      operationId: listClientPortalUsers
+      tags: [client-portal]
+      summary: List users assigned to the signed-in client's account
+      responses:
+        "200":
+          description: Client account users and pending invitations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientPortalUsers"
+        "401":
+          description: Authentication required
+        "403":
+          description: Client portal access required
+  /client-portal/tickets/{id}/replies:
+    post:
+      operationId: createClientTicketReply
+      tags: [client-portal]
+      summary: Add a reply to an owned client ticket
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClientTicketReplyInput" }
+      responses:
+        "200":
+          description: Ticket reply added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminRecord" }
+        "400":
+          description: Invalid reply
+        "401":
+          description: Authentication required
+        "403":
+          description: Ticket is outside this client account
+        "404":
+          description: Ticket not found
+  /client-portal/tickets/{id}/resolve:
+    post:
+      operationId: resolveClientTicket
+      tags: [client-portal]
+      summary: Mark an owned client ticket as resolved
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Ticket marked as resolved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminRecord" }
+        "401":
+          description: Authentication required
+        "403":
+          description: Ticket is outside this client account
+        "404":
+          description: Ticket not found
+  /client-portal/tickets/{id}/attachment-upload-url:
+    post:
+      operationId: createClientTicketAttachmentUploadUrl
+      tags: [client-portal]
+      summary: Request a short-lived upload URL for an owned client ticket
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClientTicketAttachmentInput" }
+      responses:
+        "200":
+          description: Upload URL created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClientTicketAttachmentUploadUrl" }
+        "400":
+          description: Invalid file metadata
+        "401":
+          description: Authentication required
+        "403":
+          description: Ticket is outside this client account
+  /client-portal/tickets/{id}/attachments:
+    post:
+      operationId: attachClientTicketFile
+      tags: [client-portal]
+      summary: Link an uploaded private file to an owned client ticket
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClientTicketAttachmentCompleteInput" }
+      responses:
+        "200":
+          description: File added to the ticket
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminRecord" }
+        "400":
+          description: Invalid or missing uploaded file
+        "401":
+          description: Authentication required
+        "403":
+          description: Ticket is outside this client account
+        "404":
+          description: Ticket or uploaded file not found
+  /admin/users:
+    get:
+      operationId: listAdminUsers
+      tags: [admin]
+      summary: List app users and roles
+      responses:
+        "200":
+          description: Users
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AdminUser" }
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+  /admin/users/invitations:
+    post:
+      operationId: inviteAdminUser
+      tags: [admin]
+      summary: Invite a user with an app role
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserInvitationInput" }
+      responses:
+        "201":
+          description: Invitation created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiMessage" }
+        "400":
+          description: Invalid invitation
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+  /admin/users/{id}/role:
+    patch:
+      operationId: updateAdminUserRole
+      tags: [admin]
+      summary: Update an app user role and client assignments
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserRoleUpdate" }
+      responses:
+        "200":
+          description: Role updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminUser" }
+        "400":
+          description: Invalid role
+        "404":
+          description: User not found
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+  /admin/audit-log:
+    get:
+      operationId: listAdminAuditLog
+      tags: [admin]
+      summary: Read the administrative audit log
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 200, default: 100 }
+        - in: query
+          name: resourceType
+          schema: { type: string }
+      responses:
+        "200":
+          description: Audit events
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AuditLogEntry" }
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+  /admin/cms/pages:
+    get:
+      operationId: listCmsPages
+      tags: [cms]
+      summary: List CMS pages and drafts
+      parameters:
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [draft, published, scheduled]
+      responses:
+        "200":
+          description: CMS pages
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CmsPage" }
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+    post:
+      operationId: createCmsPage
+      tags: [cms]
+      summary: Create a CMS page draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CmsPageInput" }
+      responses:
+        "201":
+          description: Page created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CmsPage" }
+        "400":
+          description: Invalid page
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+  /admin/cms/pages/{id}:
+    get:
+      operationId: getCmsPage
+      tags: [cms]
+      summary: Get a CMS page
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CmsPage" }
+        "404":
+          description: Page not found
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+    patch:
+      operationId: updateCmsPage
+      tags: [cms]
+      summary: Save a CMS page draft
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CmsPageUpdate" }
+      responses:
+        "200":
+          description: Page updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CmsPage" }
+        "400":
+          description: Invalid page update
+        "404":
+          description: Page not found
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+    delete:
+      operationId: deleteCmsPage
+      tags: [cms]
+      summary: Delete a CMS page draft
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Draft deleted
+        "404":
+          description: Page not found
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+  /admin/cms/pages/{id}/publish:
+    post:
+      operationId: publishCmsPage
+      tags: [cms]
+      summary: Publish or schedule a CMS page
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CmsScheduleInput" }
+      responses:
+        "200":
+          description: Page published or scheduled
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CmsPage" }
+        "404":
+          description: Page not found
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+  /admin/cms/pages/{id}/revisions:
+    get:
+      operationId: listCmsPageRevisions
+      tags: [cms]
+      summary: View CMS page history
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Page revisions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CmsPageRevision" }
+        "404":
+          description: Page not found
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+  /admin/cms/menus:
+    get:
+      operationId: listCmsMenus
+      tags: [cms]
+      summary: List header, footer and mobile menus
+      responses:
+        "200":
+          description: Menus
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CmsMenu" }
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+  /admin/cms/menus/{placement}:
+    put:
+      operationId: updateCmsMenu
+      tags: [cms]
+      summary: Save a menu draft
+      parameters:
+        - in: path
+          name: placement
+          required: true
+          schema:
+            type: string
+            enum: [header, footer, mobile]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CmsMenuInput" }
+      responses:
+        "200":
+          description: Menu saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CmsMenu" }
+        "400":
+          description: Invalid menu
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+  /admin/cms/menus/{placement}/publish:
+    post:
+      operationId: publishCmsMenu
+      tags: [cms]
+      summary: Publish a menu draft
+      parameters:
+        - in: path
+          name: placement
+          required: true
+          schema:
+            type: string
+            enum: [header, footer, mobile]
+      responses:
+        "200":
+          description: Menu published
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CmsMenu" }
+        "404":
+          description: Menu not found
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+  /cms/public/pages:
+    get:
+      operationId: getPublishedCmsPage
+      tags: [cms]
+      summary: Get a currently published CMS page
+      parameters:
+        - in: query
+          name: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Public page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CmsPage" }
+        "404":
+          description: No published CMS page at that path
+  /cms/public/menus/{placement}:
+    get:
+      operationId: getPublishedCmsMenu
+      tags: [cms]
+      summary: Get a published public navigation menu
+      parameters:
+        - in: path
+          name: placement
+          required: true
+          schema:
+            type: string
+            enum: [header, footer, mobile]
+      responses:
+        "200":
+          description: Public menu
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CmsMenu" }
+        "404":
+          description: No published menu
+components:
+  schemas:
+    EnquiryInput:
+      type: object
+      required: [type, email]
+      properties:
+        type: { type: string, enum: [consultation, proposal, eor_quote, contact, newsletter, question] }
+        email: { type: string, maxLength: 254, pattern: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" }
+        name: { type: string, maxLength: 120 }
+        phone: { type: string, maxLength: 40 }
+        company: { type: string, maxLength: 160 }
+        service: { type: string, maxLength: 160 }
+        headcount: { type: string, maxLength: 60 }
+        location: { type: string, maxLength: 120 }
+        message: { type: string, maxLength: 4000 }
+        preferredDate: { type: string, maxLength: 10, description: "YYYY-MM-DD" }
+        preferredTime: { type: string, maxLength: 10 }
+        timezone: { type: string, maxLength: 60 }
+    EnquiryReceipt:
+      type: object
+      required: [id]
+      properties:
+        id: { type: integer }
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    AdminRecordKind:
+      type: string
+      enum: [agreement, client, ticket, task, time_entry, attendance, leave_request, attendance_correction, service_page, insight, redirect, email_template]
+    AdminRecord:
+      type: object
+      required: [id, kind, title, status, data, assignedTo, clientId, createdBy, createdAt, updatedAt]
+      properties:
+        id: { type: integer }
+        kind: { $ref: "#/components/schemas/AdminRecordKind" }
+        title: { type: string }
+        status: { type: string }
+        data: { type: object, additionalProperties: true }
+        assignedTo: { type: ["string", "null"] }
+        clientId: { type: ["integer", "null"] }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    AdminRecordInput:
+      type: object
+      required: [kind, title, data]
+      properties:
+        kind: { $ref: "#/components/schemas/AdminRecordKind" }
+        title: { type: string, minLength: 1, maxLength: 240 }
+        status: { type: string, maxLength: 80 }
+        data: { type: object, additionalProperties: true }
+        assignedTo: { type: ["string", "null"] }
+        clientId: { type: ["integer", "null"] }
+    AdminRecordUpdate:
+      type: object
+      properties:
+        title: { type: string, minLength: 1, maxLength: 240 }
+        status: { type: string, maxLength: 80 }
+        data: { type: object, additionalProperties: true }
+        assignedTo: { type: ["string", "null"] }
+        clientId: { type: ["integer", "null"] }
+    ClientPortalUser:
+      type: object
+      required: [id, email, name, status, isCurrentUser]
+      properties:
+        id: { type: string }
+        email: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [active, invited] }
+        isCurrentUser: { type: boolean }
+    ClientPortalUsers:
+      type: array
+      items: { $ref: "#/components/schemas/ClientPortalUser" }
+    ClientTicketReplyInput:
+      type: object
+      required: [body]
+      properties:
+        body: { type: string, minLength: 1, maxLength: 5000 }
+    ClientTicketAttachmentInput:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        size: { type: integer, minimum: 1, maximum: 20971520 }
+        contentType:
+          type: string
+          enum:
+            - application/pdf
+            - application/vnd.ms-excel
+            - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+            - image/jpeg
+            - image/png
+            - image/webp
+    ClientTicketAttachmentCompleteInput:
+      type: object
+      required: [name, size, contentType, objectPath]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        size: { type: integer, minimum: 1, maximum: 20971520 }
+        contentType:
+          type: string
+          enum:
+            - application/pdf
+            - application/vnd.ms-excel
+            - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+            - image/jpeg
+            - image/png
+            - image/webp
+        objectPath: { type: string, pattern: "^/objects/uploads/" }
+    ClientTicketAttachmentUploadUrl:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL: { type: string, format: uri }
+        objectPath: { type: string }
+    AdminLead:
+      type: object
+      required: [id, type, email, name, phone, company, service, headcount, location, message, leadStage, assignedTo, followUpAt, createdAt, updatedAt]
+      properties:
+        id: { type: integer }
+        type: { type: string }
+        email: { type: string }
+        name: { type: ["string", "null"] }
+        phone: { type: ["string", "null"] }
+        company: { type: ["string", "null"] }
+        service: { type: ["string", "null"] }
+        headcount: { type: ["string", "null"] }
+        location: { type: ["string", "null"] }
+        message: { type: ["string", "null"] }
+        leadStage: { type: string, enum: [new, contacted, proposal, won, lost] }
+        assignedTo: { type: ["string", "null"] }
+        followUpAt: { type: ["string", "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    LeadInput:
+      type: object
+      required: [type, email]
+      properties:
+        type: { type: string, maxLength: 60 }
+        email: { type: string, format: email, maxLength: 254 }
+        name: { type: ["string", "null"], maxLength: 120 }
+        phone: { type: ["string", "null"], maxLength: 40 }
+        company: { type: ["string", "null"], maxLength: 160 }
+        service: { type: ["string", "null"], maxLength: 160 }
+        headcount: { type: ["string", "null"], maxLength: 60 }
+        location: { type: ["string", "null"], maxLength: 120 }
+        message: { type: ["string", "null"], maxLength: 4000 }
+        leadStage: { type: string, enum: [new, contacted, proposal, won, lost] }
+        assignedTo: { type: ["string", "null"] }
+        followUpAt: { type: ["string", "null"], format: date-time }
+    LeadUpdate:
+      type: object
+      properties:
+        leadStage: { type: string, enum: [new, contacted, proposal, won, lost] }
+        assignedTo: { type: ["string", "null"] }
+        followUpAt: { type: ["string", "null"], format: date-time }
+    AdminDashboard:
+      type: object
+      required: [metrics, leadSources, openTickets, tasksDue]
+      properties:
+        metrics:
+          type: object
+          required: [leads, openTickets, tasksDue, tasksOverdue, staffPresent, staffTotal, hoursThisWeek, billablePercent]
+          properties:
+            leads: { type: integer }
+            openTickets: { type: integer }
+            tasksDue: { type: integer }
+            tasksOverdue: { type: integer }
+            staffPresent: { type: integer }
+            staffTotal: { type: integer }
+            hoursThisWeek: { type: number }
+            billablePercent: { type: number }
+        leadSources:
+          type: array
+          items:
+            type: object
+            required: [label, count]
+            properties:
+              label: { type: string }
+              count: { type: integer }
+        openTickets:
+          type: array
+          items: { $ref: "#/components/schemas/AdminRecord" }
+        tasksDue:
+          type: array
+          items: { $ref: "#/components/schemas/AdminRecord" }
+    CmsSection:
+      type: object
+      required: [id, type, title, enabled, content]
+      properties:
+        id: { type: string }
+        type: { type: string, enum: [hero, text, cards, list, table, cta, image, faq, slider, stats] }
+        title: { type: string }
+        enabled: { type: boolean }
+        content: { type: object, additionalProperties: true }
+    CmsPage:
+      type: object
+      required: [id, path, slug, title, menuLabel, category, intro, status, template, seoTitle, seoDescription, schemaType, settings, sections, scheduledAt, publishedAt, createdBy, updatedBy, version, createdAt, updatedAt]
+      properties:
+        id: { type: integer }
+        path: { type: string }
+        slug: { type: string }
+        title: { type: string }
+        menuLabel: { type: ["string", "null"] }
+        category: { type: ["string", "null"] }
+        intro: { type: ["string", "null"] }
+        status: { type: string, enum: [draft, published, scheduled] }
+        template: { type: string }
+        seoTitle: { type: ["string", "null"] }
+        seoDescription: { type: ["string", "null"] }
+        schemaType: { type: ["string", "null"] }
+        settings: { type: object, additionalProperties: true }
+        sections:
+          type: array
+          items: { $ref: "#/components/schemas/CmsSection" }
+        scheduledAt: { type: ["string", "null"], format: date-time }
+        publishedAt: { type: ["string", "null"], format: date-time }
+        createdBy: { type: string }
+        updatedBy: { type: string }
+        version: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CmsPageInput:
+      type: object
+      required: [path, slug, title, template]
+      properties:
+        path: { type: string, minLength: 1, maxLength: 240 }
+        slug: { type: string, minLength: 1, maxLength: 200 }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        menuLabel: { type: ["string", "null"], maxLength: 80 }
+        category: { type: ["string", "null"], maxLength: 120 }
+        intro: { type: ["string", "null"], maxLength: 2000 }
+        template: { type: string, maxLength: 80 }
+        seoTitle: { type: ["string", "null"], maxLength: 200 }
+        seoDescription: { type: ["string", "null"], maxLength: 500 }
+        schemaType: { type: ["string", "null"], maxLength: 80 }
+        settings: { type: object, additionalProperties: true }
+        sections:
+          type: array
+          items: { $ref: "#/components/schemas/CmsSection" }
+        scheduledAt: { type: ["string", "null"], format: date-time }
+    CmsPageUpdate:
+      type: object
+      properties:
+        path: { type: string, minLength: 1, maxLength: 240 }
+        slug: { type: string, minLength: 1, maxLength: 200 }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        menuLabel: { type: ["string", "null"], maxLength: 80 }
+        category: { type: ["string", "null"], maxLength: 120 }
+        intro: { type: ["string", "null"], maxLength: 2000 }
+        template: { type: string, maxLength: 80 }
+        seoTitle: { type: ["string", "null"], maxLength: 200 }
+        seoDescription: { type: ["string", "null"], maxLength: 500 }
+        schemaType: { type: ["string", "null"], maxLength: 80 }
+        settings: { type: object, additionalProperties: true }
+        sections:
+          type: array
+          items: { $ref: "#/components/schemas/CmsSection" }
+        scheduledAt: { type: ["string", "null"], format: date-time }
+    CmsScheduleInput:
+      type: object
+      properties:
+        publishAt: { type: ["string", "null"], format: date-time }
+    CmsMenuItem:
+      type: object
+      required: [id, parentId, label, path, kind, opensNewTab, position]
+      properties:
+        id: { type: string }
+        parentId: { type: ["string", "null"] }
+        label: { type: string }
+        path: { type: ["string", "null"] }
+        kind: { type: string, enum: [link, dropdown, mega_menu] }
+        opensNewTab: { type: boolean }
+        position: { type: integer }
+    CmsMenu:
+      type: object
+      required: [id, placement, items, publishedItems, status, publishedAt, updatedBy, updatedAt]
+      properties:
+        id: { type: integer }
+        placement: { type: string, enum: [header, footer, mobile] }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/CmsMenuItem" }
+        publishedItems:
+          type: array
+          items: { $ref: "#/components/schemas/CmsMenuItem" }
+        status: { type: string, enum: [draft, published] }
+        publishedAt: { type: ["string", "null"], format: date-time }
+        updatedBy: { type: string }
+        updatedAt: { type: string, format: date-time }
+    CmsMenuInput:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/CmsMenuItem" }
+    CmsPageRevision:
+      type: object
+      required: [id, pageId, version, snapshot, editedBy, createdAt]
+      properties:
+        id: { type: integer }
+        pageId: { type: integer }
+        version: { type: integer }
+        snapshot: { type: object, additionalProperties: true }
+        editedBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    AdminUser:
+      type: object
+      required: [id, invitationId, email, firstName, lastName, role, assignedClientIds, status, createdAt, lastSignInAt]
+      properties:
+        id: { type: string }
+        invitationId: { type: ["string", "null"] }
+        email: { type: string }
+        firstName: { type: ["string", "null"] }
+        lastName: { type: ["string", "null"] }
+        role: { type: string, enum: [super_admin, manager, executive, content_editor, client_user, unassigned] }
+        assignedClientIds:
+          type: array
+          items: { type: string }
+        status: { type: string }
+        createdAt: { type: string, format: date-time }
+        lastSignInAt: { type: ["string", "null"], format: date-time }
+    UserInvitationInput:
+      type: object
+      required: [email, role]
+      properties:
+        email: { type: string, format: email }
+        role: { type: string, enum: [manager, executive, content_editor, client_user] }
+        assignedClientIds:
+          type: array
+          items: { type: string }
+    UserRoleUpdate:
+      type: object
+      required: [role]
+      properties:
+        role: { type: string, enum: [super_admin, manager, executive, content_editor, client_user, unassigned] }
+        assignedClientIds:
+          type: array
+          items: { type: string }
+    AuditLogEntry:
+      type: object
+      required: [id, actorUserId, actorRole, action, resourceType, resourceId, details, createdAt]
+      properties:
+        id: { type: integer }
+        actorUserId: { type: string }
+        actorRole: { type: string }
+        action: { type: string }
+        resourceType: { type: string }
+        resourceId: { type: ["string", "null"] }
+        details: { type: object, additionalProperties: true }
+        createdAt: { type: string, format: date-time }
+    ApiMessage:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+

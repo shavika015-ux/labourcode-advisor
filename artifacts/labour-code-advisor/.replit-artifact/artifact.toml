@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Labour Code Advisor"
+description = "Marketing website for Labour Code Advisor: Indian labour law compliance, New Labour Code implementation, payroll and Employer of Record services for mid-size companies and foreign subsidiaries."
+version = "1.0.0"
+id = "artifacts/labour-code-advisor"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24608
+
+[services.development]
+run = "npm run dev -w @workspace/labour-code-advisor"
+
+[services.production]
+build = [ "npm", "run", "build", "-w", "@workspace/labour-code-advisor" ]
+serve = "static"
+publicDir = "artifacts/labour-code-advisor/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24608"
+BASE_PATH = "/"
