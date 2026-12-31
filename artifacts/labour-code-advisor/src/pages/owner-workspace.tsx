@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useUser } from '@clerk/react';
+import { useUser } from '@/lib/auth-context';
 import { Link, Redirect, useLocation } from 'wouter';
 import {
   AlignLeft, Building2, Filter, Mail, MessageSquare, Pencil, BriefcaseBusiness, Clock3, FileText, LayoutDashboard, ListChecks, Palette, Search, ShieldCheck, Users,
@@ -105,7 +105,7 @@ function OwnerShell({ children, current, role }: { children: ReactNode; current:
 export default function OwnerWorkspace() {
   const [path] = useLocation();
   const { user } = useUser();
-  const role = normalizeRole(user?.publicMetadata.role);
+  const role = normalizeRole(user?.role);
   const readOnly = role === 'manager';
   const pageId = Number(path.match(/\/cms\/pages\/(\d+)/)?.[1] || 0);
   let content: ReactNode;

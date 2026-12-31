@@ -1,4 +1,3 @@
-import { clerkClient } from "@clerk/express";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { and, desc, eq, ilike, type SQL } from "drizzle-orm";
 import {
@@ -11,7 +10,7 @@ import {
   UpdateAdminRecordParams,
   UpdateAdminRecordResponse,
 } from "@workspace/api-zod";
-import { db, portalRecordsTable } from "@workspace/db";
+import { appUsersTable, db, portalRecordsTable } from "@workspace/db";
 import {
   getAccessLevel,
   loadActor,
@@ -209,7 +208,8 @@ router.post("/admin/records", async (req, res): Promise<void> => {
             message: String(parsed.data.data.message ?? "").slice(0, 5000),
             category: String(parsed.data.data.category ?? "Other").slice(0, 80),
             priority: String(parsed.data.data.priority ?? "normal").slice(0, 40),
-            openedBy: await clerkClient.users.getUser(actor.userId).then((user) => [user.firstName, user.lastName].filter(Boolean).join(" ")),
+            openedBy: await db.select().from(appUsersTable).where(eq(appUsersTable.id, actor.userId)).limit(1)
+              .then(([user]) => [user?.firstName, user?.lastName].filter(Boolean).join(" ") || "Client"),
           }
         : parsed.data.data,
       assignedTo,

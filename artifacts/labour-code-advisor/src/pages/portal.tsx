@@ -1,5 +1,5 @@
 import { Redirect, Link, useParams } from 'wouter';
-import { useUser } from '@clerk/react';
+import { useUser } from '@/lib/auth-context';
 import { LockKeyhole, ShieldCheck } from 'lucide-react';
 import { Squares, usePageTitle } from '@/components/blocks';
 import NotFound from '@/pages/not-found';
@@ -44,7 +44,7 @@ function Portal({ role }: { role: keyof typeof roles }) {
     return <Redirect to={`/sign-in?role=${role}`} />;
   }
 
-  const accountRole = user.publicMetadata.role;
+  const accountRole = user?.role;
   if (typeof accountRole !== 'string' || !config.claim.includes(accountRole)) {
     return (
       <section className="flex min-h-[100dvh] items-center justify-center bg-mist px-5 py-12">

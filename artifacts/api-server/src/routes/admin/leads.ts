@@ -1,5 +1,4 @@
 import { Router, type IRouter } from "express";
-import { clerkClient } from "@clerk/express";
 import { and, desc, eq, ilike, or } from "drizzle-orm";
 import {
   CreateAdminLeadBody,
@@ -10,7 +9,7 @@ import {
   UpdateAdminLeadParams,
   UpdateAdminLeadResponse,
 } from "@workspace/api-zod";
-import { db, enquiriesTable } from "@workspace/db";
+import { appUsersTable, db, enquiriesTable } from "@workspace/db";
 import {
   actorFromResponse,
   getAccessLevel,
@@ -175,8 +174,8 @@ router.post("/admin/leads/:id/notes", requireModuleAccess("leads", "write"), asy
     res.status(400).json({ error: "The note could not be added." });
     return;
   }
-  const user = await clerkClient.users.getUser(actor.userId);
-  const author = [user.firstName, user.lastName].filter(Boolean).join(" ") || "Team";
+  const [user] = await db.select().from(appUsersTable).where(eq(appUsersTable.id, actor.userId)).limit(1);
+  const author = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || "Team";
   await db.update(enquiriesTable)
     .set({ activity: [...lead.activity, { body, author, createdAt: new Date().toISOString() }] })
     .where(eq(enquiriesTable.id, lead.id));

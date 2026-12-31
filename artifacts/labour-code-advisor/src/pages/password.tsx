@@ -71,7 +71,7 @@ export function ResetPasswordPage() {
   }, [token]);
 
   const rules: [string, boolean][] = [
-    ['At least 10 characters', password.length >= 10],
+    ['At least 12 characters', password.length >= 12],
     ['Capital and small letters', /[a-z]/.test(password) && /[A-Z]/.test(password)],
     ['At least one number', /\d/.test(password)],
     ['Both passwords match', password !== '' && password === again],

@@ -1,5 +1,4 @@
 import { Router, type IRouter, type Request, type Response } from "express";
-import { clerkClient } from "@clerk/express";
 import { and, eq } from "drizzle-orm";
 import {
   AttachClientTicketFileBody,
@@ -15,7 +14,7 @@ import {
   ResolveClientTicketParams,
   ResolveClientTicketResponse,
 } from "@workspace/api-zod";
-import { db, portalRecordsTable } from "@workspace/db";
+import { appUsersTable, db, portalRecordsTable } from "@workspace/db";
 import {
   loadActor,
   recordBelongsToActor,
@@ -88,50 +87,18 @@ router.get("/client-portal/users", async (req, res): Promise<void> => {
   if (!actor) return;
 
   const clientIds = new Set(actor.assignedClientIds);
-  const [users, invitations] = await Promise.all([
-    clerkClient.users.getUserList({ limit: 100 }),
-    clerkClient.invitations.getInvitationList({ limit: 100 }),
-  ]);
-  const assignedUsers = users.data
-    .filter((user) => {
-      if (user.banned) return false;
-      const metadata = user.publicMetadata as Record<string, unknown>;
-      const role = metadata.role;
-      const assigned = Array.isArray(metadata.assignedClientIds)
-        ? metadata.assignedClientIds.filter((value): value is string => typeof value === "string")
-        : [];
-      return (role === "client_user" || role === "client") &&
-        assigned.some((id) => clientIds.has(id));
-    })
+  const users = await db.select().from(appUsersTable)
+    .where(eq(appUsersTable.role, "client_user"));
+  res.json(ListClientPortalUsersResponse.parse(users
+    .filter((user) => user.status === "active" || user.status === "invited")
+    .filter((user) => user.assignedClientIds.some((id) => clientIds.has(id)))
     .map((user) => ({
       id: user.id,
-      email: user.primaryEmailAddress?.emailAddress ?? user.emailAddresses[0]?.emailAddress ?? "",
-      name: [user.firstName, user.lastName].filter(Boolean).join(" ") ||
-        user.primaryEmailAddress?.emailAddress || "Client user",
-      status: "active" as const,
+      email: user.email,
+      name: [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email || "Client user",
+      status: user.status as "active" | "invited",
       isCurrentUser: user.id === actor.userId,
-    }));
-
-  const pendingInvitations = invitations.data
-    .filter((invitation) => {
-      if (invitation.status !== "pending") return false;
-      const metadata = invitation.publicMetadata as Record<string, unknown>;
-      const role = metadata.role;
-      const assigned = Array.isArray(metadata.assignedClientIds)
-        ? metadata.assignedClientIds.filter((value): value is string => typeof value === "string")
-        : [];
-      return (role === "client_user" || role === "client") &&
-        assigned.some((id) => clientIds.has(id));
-    })
-    .map((invitation) => ({
-      id: invitation.id,
-      email: invitation.emailAddress,
-      name: invitation.emailAddress,
-      status: "invited" as const,
-      isCurrentUser: false,
-    }));
-
-  res.json(ListClientPortalUsersResponse.parse([...assignedUsers, ...pendingInvitations]));
+    }))));
 });
 
 router.post("/client-portal/tickets/:id/replies", async (req, res): Promise<void> => {
@@ -150,9 +117,10 @@ router.post("/client-portal/tickets/:id/replies", async (req, res): Promise<void
     return;
   }
 
-  const profile = await clerkClient.users.getUser(actor.userId);
-  const author = [profile.firstName, profile.lastName].filter(Boolean).join(" ") ||
-    profile.primaryEmailAddress?.emailAddress || "Client user";
+  const [profile] = await db.select().from(appUsersTable)
+    .where(eq(appUsersTable.id, actor.userId)).limit(1);
+  const author = [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") ||
+    profile?.email || "Client user";
   const entry = {
     type: "reply",
     body: parsed.data.body.trim(),

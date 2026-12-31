@@ -1,4 +1,4 @@
-import { useClerk, useUser } from '@clerk/react';
+import { useAppAuth, useUser } from '@/lib/auth-context';
 import { LogOut, type LucideIcon } from 'lucide-react';
 import { Link } from 'wouter';
 import { Logo } from '@/components/header';
@@ -12,8 +12,8 @@ export function WorkspaceSidebar({ home, pill, pillClass, sections, current, lab
   home: string; pill: string; pillClass: string; sections: SideSection[]; current: string; label: string; status?: { label: string; dot: string; text: string };
 }) {
   const { user } = useUser();
-  const { signOut } = useClerk();
-  const name = user?.fullName || user?.primaryEmailAddress?.emailAddress || '';
+  const { signOut } = useAppAuth();
+  const name = user?.fullName || user?.emailAddress || '';
   const initials = name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
   return (
     <aside className="side-menu">

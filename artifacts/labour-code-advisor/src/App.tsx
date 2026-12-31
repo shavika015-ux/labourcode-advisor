@@ -1,9 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { MotionConfig, motion } from 'framer-motion';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ClerkProvider, useSession } from '@clerk/react';
-import { publishableKeyFromHost } from '@clerk/react/internal';
-import { shadcn } from '@clerk/themes';
 import { Route, Router as WouterRouter, Switch, useLocation } from 'wouter';
 import { ErrorBoundary, type ErrorFallbackProps } from '@/components/error-boundary';
 import { ContactDock, Footer } from '@/components/footer';
@@ -32,99 +29,14 @@ import InvitationRedirect from '@/pages/invitation-redirect';
 import Resources from '@/pages/resources';
 import SignInPage from '@/pages/sign-in';
 import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/password';
-import { SessionGuard } from '@/components/session-guard';
 import InvitationSignUpPage from '@/pages/sign-up';
 import ServicePage from '@/pages/service-detail';
 import Services from '@/pages/services';
+import { LocalAuthProvider, useSession } from '@/lib/auth-context';
+import { SessionGuard } from '@/components/session-guard';
 
 const queryClient = new QueryClient();
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
-const clerkPubKey = publishableKeyFromHost(
-  window.location.hostname,
-  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
-);
-const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
-
-if (!clerkPubKey) {
-  throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY');
-}
-
-const clerkAppearance = {
-  theme: shadcn,
-  cssLayerName: 'clerk',
-  options: {
-    logoPlacement: 'inside' as const,
-    logoLinkUrl: basePath || '/',
-    logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
-  },
-  variables: {
-    colorPrimary: '#0f2a45',
-    colorForeground: '#0f2a45',
-    colorMutedForeground: '#5b6b7c',
-    colorDanger: '#b42318',
-    colorBackground: '#ffffff',
-    colorInput: '#ffffff',
-    colorInputForeground: '#0f2a45',
-    colorNeutral: '#0f2a45',
-    fontFamily: 'Inter, sans-serif',
-    borderRadius: '12px',
-  },
-  elements: {
-    rootBox: 'w-full flex justify-center',
-    cardBox: 'bg-white rounded-2xl w-[420px] max-w-full overflow-hidden',
-    card: '!shadow-none !border-0 !bg-transparent !rounded-none',
-    footer: '!shadow-none !border-0 !bg-transparent !rounded-none',
-    headerTitle: 'font-display text-navy',
-    headerSubtitle: 'text-body',
-    socialButtonsBlockButtonText: 'hidden',
-    formFieldLabel: 'text-navy font-semibold',
-    footerActionLink: 'hidden',
-    footerActionText: 'hidden',
-    dividerText: 'text-soft',
-    identityPreviewEditButton: 'text-rust',
-    formFieldSuccessText: 'text-leaf',
-    alertText: 'text-navy',
-    logoBox: 'mb-4',
-    logoImage: 'max-h-10',
-    socialButtonsBlockButton: 'hidden',
-    formButtonPrimary: 'bg-navy hover:bg-deep text-white',
-    formFieldInput: 'border-line text-navy',
-    footerAction: 'hidden',
-    dividerLine: 'bg-line',
-    alert: 'border-line',
-    otpCodeFieldInput: 'border-line text-navy',
-    formFieldRow: 'text-navy',
-    main: 'text-navy',
-  },
-};
-
-function ClerkApp() {
-  const [, setLocation] = useLocation();
-
-  return (
-    <ClerkProvider
-      publishableKey={clerkPubKey}
-      proxyUrl={clerkProxyUrl}
-      appearance={clerkAppearance}
-      signInUrl={`${basePath}/sign-in`}
-      signUpUrl={`${basePath}/sign-up`}
-      localization={{
-        signIn: {
-          start: {
-            title: 'Welcome back',
-            subtitle: 'Sign in to access your secure workspace',
-          },
-        },
-      }}
-      routerPush={(to) => setLocation(stripBase(to))}
-      routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
-    >
-      <SessionAudit />
-      <SessionGuard />
-      <Site />
-    </ClerkProvider>
-  );
-}
 
 function SessionAudit() {
   const { isLoaded, isSignedIn, session } = useSession();
@@ -137,12 +49,6 @@ function SessionAudit() {
       .catch((error: unknown) => console.error('The sign-in audit could not be recorded.', error));
   }, [isLoaded, isSignedIn, session?.id]);
   return null;
-}
-
-function stripBase(path: string) {
-  return basePath && path.startsWith(basePath)
-    ? path.slice(basePath.length) || '/'
-    : path;
 }
 
 /** Scrolls to the top on a new page, or to the target when the link has a #hash. */
@@ -269,7 +175,11 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <MotionConfig reducedMotion="user">
         <WouterRouter base={basePath}>
-          <ClerkApp />
+          <LocalAuthProvider>
+            <SessionAudit />
+            <SessionGuard />
+            <Site />
+          </LocalAuthProvider>
         </WouterRouter>
       </MotionConfig>
     </QueryClientProvider>

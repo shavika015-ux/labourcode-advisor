@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useUser } from '@clerk/react';
+import { useUser } from '@/lib/auth-context';
 import { useSearch } from 'wouter';
 import { cn } from '@/lib/utils';
 import { age, code, isHigh, iso, lastActivity, list, priority, stamp, text, ticketOpen, useSave, type Activity, type Rec, type StaffData } from '../staff/data';

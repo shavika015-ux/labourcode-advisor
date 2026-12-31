@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useUser } from '@clerk/react';
+import { useUser } from '@/lib/auth-context';
 import { Activity, BookOpen, BriefcaseBusiness, CalendarDays, Clock3, ListChecks, ShieldCheck, Ticket } from 'lucide-react';
 import { Link, Redirect, useLocation } from 'wouter';
 import { WorkspaceSidebar } from '@/components/workspace-sidebar';
@@ -60,7 +60,7 @@ export default function StaffWorkspace() {
   const { isLoaded, isSignedIn, user } = useUser();
   if (!isLoaded) return <div className="grid min-h-[100dvh] place-items-center text-sm text-soft" role="status">Checking your secure workspace…</div>;
   if (!isSignedIn) return <Redirect to="/sign-in?role=staff" />;
-  const role = String(user.publicMetadata.role ?? '');
+  const role = String(user?.role ?? '');
   if (!roleNames[role]) {
     return (
       <section className="grid min-h-[100dvh] place-items-center bg-mist px-5">

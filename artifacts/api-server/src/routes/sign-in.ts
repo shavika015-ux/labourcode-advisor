@@ -1,16 +1,19 @@
 import { randomInt } from "node:crypto";
 import { Router, type IRouter, type Request, type Response } from "express";
-import { clerkClient, getAuth } from "@clerk/express";
+import { and, eq, gt } from "drizzle-orm";
+import { appUsersTable, db } from "@workspace/db";
+import type { AppUser } from "@workspace/db/schema";
 import { loadActor, roleFor, type AppRole } from "../lib/adminAccess";
 import * as store from "../lib/authStore";
 import { hasPendingOrder } from "./orders";
 import { mailConfigured, previewMode, sendCodeEmail, sendResetEmail } from "../lib/mailer";
 import { matchTotp, newSecret, totpAt } from "../lib/totp";
+import { hashPassword, passwordIsStrong, verifyPassword } from "../lib/passwords";
 
 const router: IRouter = Router();
 
 type Portal = "client" | "staff" | "admin";
-type User = Awaited<ReturnType<typeof clerkClient.users.getUser>>;
+type User = AppUser;
 type Challenge = {
   email: string;
   method: "email" | "totp";
@@ -31,8 +34,8 @@ const portalFor = (role: AppRole): Portal | null =>
   role === "super_admin" ? "admin" : role === "client_user" ? "client" : role === "unassigned" ? null : "staff";
 
 async function findUser(email: string): Promise<User | null> {
-  const { data } = await clerkClient.users.getUserList({ emailAddress: [email], limit: 1 });
-  return data[0] && !data[0].banned ? data[0] : null;
+  const [user] = await db.select().from(appUsersTable).where(eq(appUsersTable.email, email)).limit(1);
+  return user?.status === "active" ? user : null;
 }
 
 /** Records the attempt and answers "locked" when the limit is passed. */
@@ -51,12 +54,20 @@ function reject(res: Response, attempts: number, message: string) {
   else res.status(401).json({ error: `${message} You have ${left} ${left === 1 ? "try" : "tries"} left.` });
 }
 
-/** A one-time Clerk ticket, plus the proof that marks the new session as fully verified. */
-async function issueSession(userId: string) {
-  const { token } = await clerkClient.signInTokens.createSignInToken({ userId, expiresInSeconds: 120 });
-  const proof = store.randomToken();
-  await store.put({ kind: "proof", key: store.hash(proof), userId, expiresAt: store.inMinutes(3) });
-  return { ticket: token, proof };
+/** Creates an opaque, revocable app session after all required login checks pass. */
+async function issueSession(res: Response, userId: string, remember = true) {
+  const token = store.randomToken();
+  const expiresAt = store.inMinutes(60 * 24 * 30);
+  await store.put({ kind: "session", key: store.hash(token), userId, expiresAt });
+  await db.update(appUsersTable).set({ lastSignInAt: new Date(), updatedAt: new Date() })
+    .where(eq(appUsersTable.id, userId));
+  res.cookie("lca_session", token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    ...(remember ? { maxAge: 30 * 86_400_000 } : {}),
+  });
 }
 
 async function emailChallenge(id: string, userId: string | null, data: Challenge) {
@@ -119,12 +130,10 @@ router.post("/auth/password", async (req, res): Promise<void> => {
   if (attempts === null) return;
 
   const user = await findUser(email);
-  if (!user || !user.passwordEnabled) {
-    let pending = Boolean(user);
-    if (!user && portal === "client") {
-      const invitations = await clerkClient.invitations.getInvitationList({ status: "pending", query: email });
-      pending = invitations.data.some((item) => item.emailAddress.toLowerCase() === email) || await hasPendingOrder(email);
-    }
+  if (!user || !user.passwordHash) {
+    const [invitation] = await db.select({ id: appUsersTable.id }).from(appUsersTable)
+      .where(eq(appUsersTable.email, email)).limit(1);
+    const pending = Boolean(invitation) || (portal === "client" && await hasPendingOrder(email));
     if (pending && portal === "client") {
       res.status(403).json({ error: "Your login is not active yet", code: "not_active" });
       return;
@@ -133,7 +142,7 @@ router.post("/auth/password", async (req, res): Promise<void> => {
     return;
   }
   try {
-    await clerkClient.users.verifyPassword({ userId: user.id, password });
+    if (!(await verifyPassword(password, user.passwordHash))) throw { status: 422 };
   } catch (error) {
     const status = (error as { status?: number }).status;
     if (status !== 400 && status !== 422) throw error;
@@ -141,7 +150,7 @@ router.post("/auth/password", async (req, res): Promise<void> => {
     return;
   }
 
-  const actual = portalFor(roleFor(user.publicMetadata));
+  const actual = portalFor(roleFor({ role: user.role }));
   if (actual !== portal) {
     res.status(403).json({
       error: actual ? `This account signs in from the ${actual === "admin" ? "Owner" : actual === "staff" ? "Staff" : "Client"} login.` : "This account has no portal access yet. Please contact our team.",
@@ -151,14 +160,16 @@ router.post("/auth/password", async (req, res): Promise<void> => {
 
   if (portal === "client") {
     await store.clearAttempts(email);
-    res.json({ status: "signed", ...(await issueSession(user.id)) });
+    await issueSession(res, user.id, req.body?.remember === true);
+    res.json({ status: "signed" });
     return;
   }
   if (portal === "staff") {
     const device = deviceToken(req);
     if (device && (await store.get("device", store.hash(device)))?.userId === user.id) {
       await store.clearAttempts(email);
-      res.json({ status: "signed", ...(await issueSession(user.id)) });
+      await issueSession(res, user.id);
+      res.json({ status: "signed" });
       return;
     }
   }
@@ -196,7 +207,7 @@ router.post("/auth/email-code", async (req, res): Promise<void> => {
   }
   await store.put({ kind: "sent", key: email, expiresAt: store.inMinutes(0.5) });
   const user = await findUser(email);
-  const userId = user && roleFor(user.publicMetadata) === "client_user" ? user.id : null;
+  const userId = user && roleFor({ role: user.role }) === "client_user" ? user.id : null;
   res.json(await emailChallenge(store.randomToken(), userId, { email, method: "email", portal: "client" }));
 });
 
@@ -264,31 +275,101 @@ router.post("/auth/verify", async (req, res): Promise<void> => {
   if (req.body?.remember === true && data.portal === "staff") {
     const device = store.randomToken();
     await store.put({ kind: "device", key: store.hash(device), userId, expiresAt: store.inMinutes(60 * 24 * 30) });
-    res.cookie(DEVICE_COOKIE, device, { httpOnly: true, secure: true, sameSite: "lax", path: "/api/auth", maxAge: 30 * 86_400_000 });
+    res.cookie(DEVICE_COOKIE, device, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/api/auth", maxAge: 30 * 86_400_000 });
   }
-  res.json({ ...(await issueSession(userId)), backupCodes });
+  await issueSession(res, userId, data.portal !== "client" || req.body?.remember === true);
+  res.json({ backupCodes });
 });
 
 router.get("/auth/session", async (req, res): Promise<void> => {
-  const actor = await loadActor(req, { allowUnverified: true });
-  const { sessionId } = getAuth(req);
-  if (!actor || !sessionId) {
+  const actor = await loadActor(req);
+  if (!actor) {
     res.status(401).json({ error: "Sign in to continue." });
     return;
   }
-  const portal = portalFor(actor.role);
-  const required = portal === "admin" || portal === "staff";
-  res.json({ portal, verified: !required || Boolean(await store.get("session", sessionId)) });
+  const [user] = await db.select().from(appUsersTable).where(eq(appUsersTable.id, actor.userId)).limit(1);
+  if (!user) {
+    res.status(401).json({ error: "Sign in to continue." });
+    return;
+  }
+  const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
+  res.json({
+    portal: portalFor(actor.role),
+    verified: true,
+    sessionId: store.hash(req.headers.cookie?.match(/(?:^|;\s*)lca_session=([A-Za-z0-9_-]+)/)?.[1] ?? ""),
+    user: {
+      id: user.id,
+      emailAddress: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      fullName,
+      role: user.role,
+      assignedClientIds: user.assignedClientIds,
+    },
+  });
 });
 
 router.post("/auth/session", async (req, res): Promise<void> => {
-  const { sessionId, userId } = getAuth(req);
-  const proof = await store.take("proof", store.hash(text(req.body?.proof)));
-  if (!sessionId || !userId || proof?.userId !== userId) {
+  if (!(await loadActor(req))) {
     res.status(401).json({ error: "Please sign in again." });
     return;
   }
-  await store.put({ kind: "session", key: sessionId, userId, expiresAt: store.inMinutes(60 * 24 * 30) });
+  res.status(204).end();
+});
+
+router.post("/auth/logout", async (req, res): Promise<void> => {
+  const token = req.headers.cookie?.match(/(?:^|;\s*)lca_session=([A-Za-z0-9_-]+)/)?.[1];
+  if (token) await store.take("session", store.hash(token));
+  res.clearCookie("lca_session", { path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production" });
+  res.clearCookie(DEVICE_COOKIE, { path: "/api/auth", sameSite: "lax", secure: process.env.NODE_ENV === "production" });
+  res.status(204).end();
+});
+
+router.get("/auth/invitation", async (req, res): Promise<void> => {
+  const tokenHash = store.hash(text(req.query.token, 200));
+  const [user] = await db.select().from(appUsersTable).where(eq(appUsersTable.inviteTokenHash, tokenHash)).limit(1);
+  if (!user || user.status !== "invited" || !user.inviteExpiresAt || user.inviteExpiresAt <= new Date()) {
+    res.status(410).json({ error: "This invitation has expired or was already used." });
+    return;
+  }
+  res.json({
+    email: user.email,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    role: user.role,
+  });
+});
+
+router.post("/auth/invitation", async (req, res): Promise<void> => {
+  const tokenHash = store.hash(text(req.body?.token, 200));
+  const password = text(req.body?.password, 500);
+  const firstName = text(req.body?.firstName, 100).trim();
+  const lastName = text(req.body?.lastName, 100).trim();
+  if (!passwordIsStrong(password)) {
+    res.status(400).json({ error: "Use at least 12 characters with a lowercase letter, uppercase letter, and number." });
+    return;
+  }
+  if (!firstName || !lastName) {
+    res.status(400).json({ error: "Enter your first and last name." });
+    return;
+  }
+  const [accepted] = await db.update(appUsersTable).set({
+    firstName,
+    lastName,
+    passwordHash: await hashPassword(password),
+    status: "active",
+    inviteTokenHash: null,
+    inviteExpiresAt: null,
+    updatedAt: new Date(),
+  }).where(and(
+    eq(appUsersTable.inviteTokenHash, tokenHash),
+    eq(appUsersTable.status, "invited"),
+    gt(appUsersTable.inviteExpiresAt, new Date()),
+  )).returning({ id: appUsersTable.id });
+  if (!accepted) {
+    res.status(410).json({ error: "This invitation has expired or was already used." });
+    return;
+  }
   res.status(204).end();
 });
 
@@ -332,24 +413,18 @@ router.get("/auth/reset/:token", async (req, res): Promise<void> => {
 router.post("/auth/reset", async (req, res): Promise<void> => {
   const key = store.hash(text(req.body?.token));
   const password = text(req.body?.password, 500);
-  if (password.length < 10 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password)) {
+  if (!passwordIsStrong(password)) {
     res.status(400).json({ error: "The password does not meet all the rules." });
     return;
   }
-  const record = await store.get("reset", key);
+  const record = await store.take("reset", key);
   if (!record?.userId) {
     res.status(410).json({ error: "This link has expired or was already used." });
     return;
   }
-  try {
-    await clerkClient.users.updateUser(record.userId, { password, signOutOfOtherSessions: true });
-  } catch (error) {
-    const message = (error as { errors?: { longMessage?: string }[] }).errors?.[0]?.longMessage;
-    if (!message) throw error;
-    res.status(400).json({ error: message });
-    return;
-  }
-  await store.take("reset", key);
+  await db.update(appUsersTable)
+    .set({ passwordHash: await hashPassword(password), status: "active", updatedAt: new Date() })
+    .where(eq(appUsersTable.id, record.userId));
   await store.revokeForUser("device", record.userId);
   await store.revokeForUser("session", record.userId);
   await store.clearAttempts(String(record.data.email));

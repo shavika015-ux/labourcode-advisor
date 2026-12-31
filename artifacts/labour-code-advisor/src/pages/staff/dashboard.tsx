@@ -1,4 +1,4 @@
-import { useUser } from '@clerk/react';
+import { useUser } from '@/lib/auth-context';
 import { Play } from 'lucide-react';
 import { Link } from 'wouter';
 import { cn } from '@/lib/utils';

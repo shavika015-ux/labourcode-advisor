@@ -75,7 +75,5 @@
     "zod": "^4.6.6"
   },
   "dependencies": {
-    "@clerk/react": "^6.22.4",
-    "@clerk/themes": "^2.4.57"
   }
 }

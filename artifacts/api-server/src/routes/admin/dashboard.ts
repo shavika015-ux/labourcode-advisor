@@ -1,11 +1,10 @@
 import { Router, type IRouter } from "express";
 import { desc, inArray } from "drizzle-orm";
-import { clerkClient } from "@clerk/express";
 import {
   GetAdminDashboardResponse,
   type AdminRecord,
 } from "@workspace/api-zod";
-import { db, enquiriesTable, portalRecordsTable } from "@workspace/db";
+import { appUsersTable, db, enquiriesTable, portalRecordsTable } from "@workspace/db";
 import {
   actorFromResponse,
   getAccessLevel,
@@ -28,13 +27,13 @@ router.get(
     const actor = actorFromResponse(res);
     const leadLevel = getAccessLevel(actor.role, "leads");
     const recordKinds = ["ticket", "task", "time_entry"] as const;
-    const [leads, records, clerkUsers] = await Promise.all([
+    const [leads, records, appUsers] = await Promise.all([
       db.select().from(enquiriesTable).orderBy(desc(enquiriesTable.createdAt)),
       db
         .select()
         .from(portalRecordsTable)
         .where(inArray(portalRecordsTable.kind, [...recordKinds])),
-      clerkClient.users.getUserList({ limit: 100 }),
+      db.select().from(appUsersTable).where(inArray(appUsersTable.status, ["active"])),
     ]);
 
     const visibleLeads =
@@ -103,10 +102,7 @@ router.get(
         .filter((id): id is string => Boolean(id)),
     );
     const staffRoles = new Set(["owner", "admin", "super_admin", "manager", "executive", "content_editor"]);
-    const staff = clerkUsers.data.filter((user) => {
-      const role = (user.publicMetadata as Record<string, unknown>).role;
-      return typeof role === "string" && staffRoles.has(role);
-    });
+    const staff = appUsers.filter((user) => staffRoles.has(user.role));
     const sourceCounts = new Map<string, number>();
     for (const lead of visibleLeads) {
       sourceCounts.set(lead.type, (sourceCounts.get(lead.type) ?? 0) + 1);

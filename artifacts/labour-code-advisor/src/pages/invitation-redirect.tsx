@@ -1,4 +1,4 @@
-import { useUser } from "@clerk/react";
+import { useUser } from "@/lib/auth-context";
 import { Redirect } from "wouter";
 
 export default function InvitationRedirect() {
@@ -12,7 +12,7 @@ export default function InvitationRedirect() {
   }
   if (!isSignedIn || !user) return <Redirect to="/sign-in" />;
 
-  const role = user.publicMetadata.role;
+  const role = user.role;
   if (role === "client_user" || role === "client") return <Redirect to="/portal/client" />;
   if (role === "executive") return <Redirect to="/portal/staff" />;
   if (role === "content_editor") return <Redirect to="/portal/admin/cms/pages" />;

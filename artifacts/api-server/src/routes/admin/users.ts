@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { Router, type IRouter } from "express";
-import { clerkClient } from "@clerk/express";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   InviteAdminUserBody,
   InviteAdminUserResponse,
@@ -8,10 +9,11 @@ import {
   UpdateAdminUserRoleParams,
   UpdateAdminUserRoleResponse,
 } from "@workspace/api-zod";
-import { and, eq, inArray } from "drizzle-orm";
-import { db, portalRecordsTable } from "@workspace/db";
+import { appUsersTable, db, portalRecordsTable } from "@workspace/db";
 import { requireModuleAccess, actorFromResponse, type AppRole } from "../../lib/adminAccess";
+import * as store from "../../lib/authStore";
 import { writeAuditLog } from "../../lib/auditLog";
+import { mailConfigured, previewMode, sendUserInvitation } from "../../lib/mailer";
 
 const router: IRouter = Router();
 const knownRoles = new Set<AppRole>([
@@ -37,35 +39,18 @@ async function clientIdsExist(values: string[]): Promise<boolean> {
   return rows.length === new Set(ids).size;
 }
 
-function roleForMetadata(metadata: Record<string, unknown>): AppRole {
-  const value = metadata.role;
-  if (value === "owner" || value === "admin") return "super_admin";
-  if (value === "client") return "client_user";
-  return typeof value === "string" && knownRoles.has(value as AppRole)
-    ? (value as AppRole)
-    : "unassigned";
-}
-
-function mapClerkUser(user: Awaited<ReturnType<typeof clerkClient.users.getUser>>) {
-  const metadata = user.publicMetadata as Record<string, unknown>;
-  const primaryEmail =
-    user.primaryEmailAddress?.emailAddress ??
-    user.emailAddresses[0]?.emailAddress ??
-    "";
-  const assignedClientIds = Array.isArray(metadata.assignedClientIds)
-    ? metadata.assignedClientIds.filter((value): value is string => typeof value === "string")
-    : [];
+function mapUser(user: typeof appUsersTable.$inferSelect) {
   return {
     id: user.id,
-    invitationId: null,
-    email: primaryEmail,
+    invitationId: user.status === "invited" ? `local_${user.id}` : null,
+    email: user.email,
     firstName: user.firstName,
     lastName: user.lastName,
-    role: roleForMetadata(metadata),
-    assignedClientIds,
-    status: user.banned ? "suspended" : "active",
-    createdAt: new Date(user.createdAt).toISOString(),
-    lastSignInAt: user.lastSignInAt ? new Date(user.lastSignInAt).toISOString() : null,
+    role: knownRoles.has(user.role as AppRole) ? user.role : "unassigned",
+    assignedClientIds: user.assignedClientIds,
+    status: user.status,
+    createdAt: user.createdAt.toISOString(),
+    lastSignInAt: user.lastSignInAt?.toISOString() ?? null,
   };
 }
 
@@ -73,35 +58,8 @@ router.get(
   "/admin/users",
   requireModuleAccess("users"),
   async (_req, res): Promise<void> => {
-    const [users, invitations] = await Promise.all([
-      clerkClient.users.getUserList({ limit: 100 }),
-      clerkClient.invitations.getInvitationList({ limit: 100 }),
-    ]);
-    const activeInvitations = invitations.data
-      .filter((invitation) => invitation.status === "pending")
-      .map((invitation) => {
-        const metadata = invitation.publicMetadata as Record<string, unknown>;
-        const assignedClientIds = Array.isArray(metadata.assignedClientIds)
-          ? metadata.assignedClientIds.filter((value): value is string => typeof value === "string")
-          : [];
-        return {
-          id: `invite_${invitation.id}`,
-          invitationId: invitation.id,
-          email: invitation.emailAddress,
-          firstName: null,
-          lastName: null,
-          role: roleForMetadata(metadata),
-          assignedClientIds,
-          status: "invited",
-          createdAt: new Date(invitation.createdAt).toISOString(),
-          lastSignInAt: null,
-        };
-      });
-    const response = [
-      ...users.data.map(mapClerkUser),
-      ...activeInvitations,
-    ];
-    res.json(ListAdminUsersResponse.parse(response));
+    const users = await db.select().from(appUsersTable).orderBy(appUsersTable.createdAt);
+    res.json(ListAdminUsersResponse.parse(users.map(mapUser)));
   },
 );
 
@@ -114,6 +72,7 @@ router.post(
       res.status(400).json({ error: "Please check the invitation details." });
       return;
     }
+    const email = parsed.data.email.trim().toLowerCase();
     const assignedClientIds = parsed.data.assignedClientIds ?? [];
     if (parsed.data.role === "client_user" && assignedClientIds.length === 0) {
       res.status(400).json({ error: "Assign a client before inviting a client user." });
@@ -123,25 +82,56 @@ router.post(
       res.status(400).json({ error: "One or more assigned client records do not exist." });
       return;
     }
-    const invitation = await clerkClient.invitations.createInvitation({
-      emailAddress: parsed.data.email,
-      publicMetadata: {
-        role: parsed.data.role,
-        assignedClientIds,
-      },
-      notify: true,
-    });
+    if (!mailConfigured && !previewMode) {
+      res.status(503).json({ error: "Email is not configured, so the invitation cannot be delivered." });
+      return;
+    }
+    const [existing] = await db.select().from(appUsersTable).where(eq(appUsersTable.email, email)).limit(1);
+    if (existing && existing.status !== "invited") {
+      res.status(409).json({ error: "An account already exists for this email." });
+      return;
+    }
+
+    const token = store.randomToken();
+    const expiresAt = store.inMinutes(60 * 72);
+    const userId = existing?.id ?? randomUUID();
+    const fields = {
+      email,
+      role: parsed.data.role,
+      assignedClientIds,
+      status: "invited",
+      inviteTokenHash: store.hash(token),
+      inviteExpiresAt: expiresAt,
+      updatedAt: new Date(),
+    };
+    if (existing) {
+      await db.update(appUsersTable).set(fields).where(eq(appUsersTable.id, existing.id));
+    } else {
+      await db.insert(appUsersTable).values({
+        id: userId,
+        ...fields,
+        firstName: null,
+        lastName: null,
+        passwordHash: null,
+      });
+    }
+
+    const appUrl = (process.env.APP_URL ||
+      `https://${(process.env.REPLIT_DOMAINS || process.env.REPLIT_DEV_DOMAIN || "").split(",")[0]}`)
+      .replace(/\/$/, "");
+    const inviteUrl = `${appUrl}/sign-up?token=${encodeURIComponent(token)}`;
+    await sendUserInvitation(email, inviteUrl);
     const actor = actorFromResponse(res);
     await writeAuditLog({
       actor,
       action: "invited",
       resourceType: "user",
-      resourceId: invitation.id,
+      resourceId: userId,
       details: { role: parsed.data.role },
     });
-    res.status(201).json(
-      InviteAdminUserResponse.parse({ message: "Invitation email sent." }),
-    );
+    res.status(201).json(InviteAdminUserResponse.parse({
+      message: previewMode ? `Invitation created. Local setup link: ${inviteUrl}` : "Invitation email sent.",
+    }));
   },
 );
 
@@ -152,19 +142,20 @@ router.patch(
     const params = UpdateAdminUserRoleParams.safeParse(req.params);
     const parsed = UpdateAdminUserRoleBody.safeParse(req.body);
     if (!params.success || !parsed.success) {
-      res.status(400).json({ error: "Invalid role update." });
+      res.status(400).json({ error: "Invalid user update." });
       return;
     }
     const actor = actorFromResponse(res);
-    const target = await clerkClient.users.getUser(params.data.id);
-    const targetRole = roleForMetadata(target.publicMetadata as Record<string, unknown>);
-    if (targetRole === "super_admin" && parsed.data.role !== "super_admin") {
-      const allUsers = await clerkClient.users.getUserList({ limit: 100 });
-      const activeAdmins = allUsers.data.filter(
-        (user) => !user.banned &&
-          roleForMetadata(user.publicMetadata as Record<string, unknown>) === "super_admin",
-      );
-      if (activeAdmins.length <= 1) {
+    const [target] = await db.select().from(appUsersTable)
+      .where(eq(appUsersTable.id, params.data.id)).limit(1);
+    if (!target) {
+      res.status(404).json({ error: "User not found." });
+      return;
+    }
+    if (target.role === "super_admin" && parsed.data.role !== "super_admin") {
+      const allAdmins = await db.select({ id: appUsersTable.id }).from(appUsersTable)
+        .where(and(eq(appUsersTable.role, "super_admin"), eq(appUsersTable.status, "active")));
+      if (allAdmins.length <= 1) {
         res.status(400).json({ error: "Assign another Super Admin before removing the last one." });
         return;
       }
@@ -178,14 +169,11 @@ router.patch(
       res.status(400).json({ error: "One or more assigned client records do not exist." });
       return;
     }
-
-    await clerkClient.users.updateUserMetadata(params.data.id, {
-      publicMetadata: {
-        role: parsed.data.role,
-        assignedClientIds,
-      },
-    });
-    const updated = await clerkClient.users.getUser(params.data.id);
+    const [updated] = await db.update(appUsersTable).set({
+      role: parsed.data.role,
+      assignedClientIds,
+      updatedAt: new Date(),
+    }).where(eq(appUsersTable.id, target.id)).returning();
     await writeAuditLog({
       actor,
       action: "role_changed",
@@ -193,19 +181,19 @@ router.patch(
       resourceId: updated.id,
       details: { role: parsed.data.role },
     });
-    res.json(UpdateAdminUserRoleResponse.parse(mapClerkUser(updated)));
+    res.json(UpdateAdminUserRoleResponse.parse(mapUser(updated)));
   },
 );
 
-/** Names of team members, for assignee lists and the dashboard. No client accounts. */
+/** Names of active team members for assignee lists and the dashboard. */
 router.get("/admin/team", requireModuleAccess("dashboard"), async (_req, res): Promise<void> => {
-  const { data } = await clerkClient.users.getUserList({ limit: 100 });
-  res.json(data
-    .filter((user) => !user.banned)
+  const users = await db.select().from(appUsersTable)
+    .where(eq(appUsersTable.status, "active"));
+  res.json(users
     .map((user) => ({
       id: user.id,
-      name: [user.firstName, user.lastName].filter(Boolean).join(" ") || user.primaryEmailAddress?.emailAddress || "Team member",
-      role: roleForMetadata(user.publicMetadata as Record<string, unknown>),
+      name: [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email || "Team member",
+      role: knownRoles.has(user.role as AppRole) ? user.role : "unassigned",
     }))
     .filter((user) => ["super_admin", "manager", "executive", "content_editor"].includes(user.role)));
 });

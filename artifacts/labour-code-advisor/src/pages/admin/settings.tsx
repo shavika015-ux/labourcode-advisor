@@ -35,7 +35,7 @@ export function Users() {
   const send = (event: FormEvent) => {
     event.preventDefault();
     invite.mutate({ data: { email: form.email, role: form.role as 'executive', ...(form.role === 'client_user' ? { assignedClientIds: [form.clientId] } : {}) } }, {
-      onSuccess: () => { setInviting(false); setForm({ ...form, email: '' }); void refresh(); }, onError: () => window.alert('The invitation could not be sent.'),
+      onSuccess: ({ message }) => { window.alert(message); setInviting(false); setForm({ ...form, email: '' }); void refresh(); }, onError: () => window.alert('The invitation could not be created.'),
     });
   };
   const saveEdit = (event: FormEvent) => {
@@ -47,7 +47,7 @@ export function Users() {
 
   return (
     <>
-      <Title title="Users & roles" sub="Who can sign in, and what they can do"><button type="button" className="sw-button sw-button-primary" onClick={() => setInviting(true)} data-testid="button-invite">+ Invite staff member</button></Title>
+      <Title title="Users & roles" sub="Who can sign in, and what they can do"><button type="button" className="sw-button sw-button-primary" onClick={() => setInviting(true)} data-testid="button-invite">+ Invite user</button></Title>
       <div className="mb-3 flex gap-2"><Pill active={tab === 'staff'} onClick={() => setTab('staff')}>Staff users ({staff.length})</Pill><Pill active={tab === 'client'} onClick={() => setTab('client')}>Client users ({clientUsers.length})</Pill></div>
       <div className="sw-panel overflow-x-auto">
         {query.isLoading ? <p role="status" className="p-5 text-sm">Loading users…</p> : (
@@ -73,7 +73,7 @@ export function Users() {
             <label className={label}>Work email<input type="email" required className="sw-field mt-1" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
             <label className={label}>Role<select className="sw-field mt-1" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>{['manager', 'executive', 'content_editor', 'client_user'].map((r) => <option key={r} value={r}>{roleLabels[r]}</option>)}</select></label>
             {form.role === 'client_user' && <label className={label}>Client<select required className="sw-field mt-1" value={form.clientId} onChange={(e) => setForm({ ...form, clientId: e.target.value })}><option value="">Select client</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</select></label>}
-            <p className="text-[11.5px] text-[#6b7d8d]">An invitation email is sent to this address.</p>
+            <p className="text-[11.5px] text-[#6b7d8d]">The user sets a new password from the one-time invitation link.</p>
             <button type="submit" className="sw-button sw-button-primary" disabled={invite.isPending}>Send invitation</button>
           </form>
         </Modal>

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useUser } from '@clerk/react';
+import { useUser } from '@/lib/auth-context';
 import { useSearch } from 'wouter';
 import { FileText } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -62,7 +62,7 @@ function Conversation({ ticket, client, contact }: { ticket: Rec; client: string
   const [body, setBody] = useState('');
   const activity = list<Activity>(ticket.data.activity);
   const files = list<{ objectPath: string; name: string }>(ticket.data.attachments);
-  const me = user?.fullName || user?.primaryEmailAddress?.emailAddress || 'Staff';
+  const me = user?.fullName || user?.emailAddress || 'Staff';
   const entry = (type: string, message: string): Activity => ({ type, body: message, author: me, authorId: user?.id, staff: true, createdAt: new Date().toISOString() });
 
   const send = (event: FormEvent) => {

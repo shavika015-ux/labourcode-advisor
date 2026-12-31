@@ -54,6 +54,15 @@ export function sendCodeEmail(to: string, code: string): Promise<void> {
   );
 }
 
+export function sendUserInvitation(to: string, inviteUrl: string): Promise<Mail> {
+  return sendMessage(
+    to,
+    "You have been invited to Labour Code Advisor",
+    `An administrator invited you to create your Labour Code Advisor account. Set a password using this one-time link: ${inviteUrl}\n\nThe link expires in 72 hours.`,
+    `<h2 style="margin:0 0 8px">Complete your account setup</h2><p>An administrator invited you to Labour Code Advisor.</p>${button(inviteUrl, "Set up my account")}<p style="font-size:13px;color:#5b6b7c">This link expires in 72 hours. If you were not expecting this invitation, you can ignore this email.</p>`,
+  );
+}
+
 export function sendResetEmail(to: string, link: string): Promise<void> {
   return send(
     to,

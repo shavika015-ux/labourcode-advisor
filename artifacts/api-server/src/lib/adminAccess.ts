@@ -1,4 +1,5 @@
-import { clerkClient, getAuth } from "@clerk/express";
+import { and, eq, gt } from "drizzle-orm";
+import { appUsersTable, authRecordsTable, db } from "@workspace/db";
 import type { Request, RequestHandler } from "express";
 import * as store from "./authStore";
 
@@ -90,38 +91,39 @@ export function roleFor(metadata: unknown): AppRole {
 /** Team accounts count as signed in only after their second step (see routes/sign-in.ts). */
 export async function loadActor(
   req: Request,
-  options: { allowUnverified?: boolean } = {},
+  _options: { allowUnverified?: boolean } = {},
 ): Promise<AppActor | null> {
-  const { userId, sessionId } = getAuth(req);
-  if (!userId) return null;
-
-  const user = await clerkClient.users.getUser(userId);
-  if (user.banned) return null;
-  const metadata = user.publicMetadata as Record<string, unknown>;
-  const role = roleFor(metadata);
-  if (!options.allowUnverified && role !== "client_user" && role !== "unassigned") {
-    if (!sessionId || !(await store.get("session", sessionId))) return null;
-  }
-  const assignedClientIds = Array.isArray(metadata.assignedClientIds)
-    ? metadata.assignedClientIds.filter((value): value is string => typeof value === "string")
-    : [];
-
-  return { userId, role, assignedClientIds };
+  const token = req.headers.cookie?.match(/(?:^|;\s*)lca_session=([A-Za-z0-9_-]+)/)?.[1];
+  if (!token) return null;
+  const sessionKey = store.hash(token);
+  const [session] = await db.select().from(authRecordsTable)
+    .where(and(
+      eq(authRecordsTable.kind, "session"),
+      eq(authRecordsTable.key, sessionKey),
+      gt(authRecordsTable.expiresAt, new Date()),
+    )).limit(1);
+  if (!session?.userId) return null;
+  const [user] = await db.select().from(appUsersTable)
+    .where(eq(appUsersTable.id, session.userId)).limit(1);
+  if (!user || user.status !== "active" || !user.passwordHash) return null;
+  const role = roleFor({ role: user.role });
+  return {
+    userId: user.id,
+    role,
+    assignedClientIds: user.assignedClientIds,
+  };
 }
 
 export async function resolveStaffAssigneeId(value: string): Promise<string | null> {
   const needle = value.trim();
   if (!needle) return null;
-  const filter = needle.includes("@")
-    ? { emailAddress: [needle] }
-    : { userId: [needle] };
-  const result = await clerkClient.users.getUserList({ ...filter, limit: 1 });
-  const user = result.data[0];
-  if (!user || user.banned) return null;
-  const rawRole = typeof user.publicMetadata.role === "string"
-    ? user.publicMetadata.role
-    : "unassigned";
-  const role = roleAliases[rawRole] ?? "unassigned";
+  const [user] = await db.select().from(appUsersTable).where(
+    needle.includes("@")
+      ? eq(appUsersTable.email, needle.toLowerCase())
+      : eq(appUsersTable.id, needle),
+  ).limit(1);
+  if (!user || user.status !== "active") return null;
+  const role = roleAliases[user.role] ?? "unassigned";
   return ["super_admin", "manager", "executive", "content_editor"].includes(role)
     ? user.id
     : null;

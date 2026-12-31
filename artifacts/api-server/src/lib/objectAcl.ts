@@ -1,6 +1,5 @@
 import type { Readable } from 'stream';
-import { clerkClient } from '@clerk/express';
-import { db, portalRecordsTable } from '@workspace/db';
+import { appUsersTable, db, portalRecordsTable } from '@workspace/db';
 import { eq } from 'drizzle-orm';
 
 const ACL_POLICY_METADATA_KEY = 'custom:aclPolicy';
@@ -92,13 +91,9 @@ function createObjectAccessGroup(
 class ClientAccessGroup extends BaseObjectAccessGroup {
   public async hasMember(userId: string): Promise<boolean> {
     try {
-      const user = await clerkClient.users.getUser(userId);
-      if (user.banned) return false;
-      const metadata = user.publicMetadata as Record<string, unknown>;
-      const assignedClientIds = Array.isArray(metadata.assignedClientIds)
-        ? metadata.assignedClientIds.filter((value): value is string => typeof value === 'string')
-        : [];
-      return ['client', 'client_user'].includes(String(metadata.role)) && assignedClientIds.includes(this.id);
+      const [user] = await db.select().from(appUsersTable).where(eq(appUsersTable.id, userId)).limit(1);
+      return Boolean(user && user.status === 'active' && user.role === 'client_user' &&
+        user.assignedClientIds.includes(this.id));
     } catch {
       return false;
     }
@@ -109,9 +104,9 @@ class ClientAccessGroup extends BaseObjectAccessGroup {
 class StaffAccessGroup extends BaseObjectAccessGroup {
   public async hasMember(userId: string): Promise<boolean> {
     try {
-      const user = await clerkClient.users.getUser(userId);
-      if (user.banned) return false;
-      const role = String((user.publicMetadata as Record<string, unknown>).role);
+      const [user] = await db.select().from(appUsersTable).where(eq(appUsersTable.id, userId)).limit(1);
+      if (!user || user.status !== 'active') return false;
+      const role = user.role;
       if (['owner', 'admin', 'super_admin', 'manager'].includes(role)) return true;
       if (role !== 'executive') return false;
       const [ticket] = await db

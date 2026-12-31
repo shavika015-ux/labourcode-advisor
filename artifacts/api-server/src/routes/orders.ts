@@ -1,8 +1,8 @@
 import { Router, type IRouter, type Request, type Response } from "express";
-import { clerkClient } from "@clerk/express";
+import { randomUUID } from "node:crypto";
 import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
-import { authRecordsTable, db, portalRecordsTable as records, type PortalRecord } from "@workspace/db";
-import { getAccessLevel, loadActor, roleFor } from "../lib/adminAccess";
+import { appUsersTable, authRecordsTable, db, portalRecordsTable as records, type PortalRecord } from "@workspace/db";
+import { getAccessLevel, loadActor } from "../lib/adminAccess";
 import * as store from "../lib/authStore";
 import { mailConfigured, previewMode, sendAgreementEmail, sendSetPasswordEmail, sendTransferEmail, type Mail } from "../lib/mailer";
 import { ObjectAccessGroupType, ObjectPermission } from "../lib/objectAcl";
@@ -154,19 +154,19 @@ router.get("/orders", async (req, res): Promise<void> => {
   const [orders, links, users] = await Promise.all([
     db.select().from(records).where(eq(records.kind, "agreement")).orderBy(desc(records.id)),
     db.select().from(authRecordsTable).where(and(eq(authRecordsTable.kind, "agreement"), gt(authRecordsTable.expiresAt, new Date()))),
-    clerkClient.users.getUserList({ limit: 500 }),
+    db.select().from(appUsersTable),
   ]);
   const live = new Set(links.map((link) => link.userId));
   res.json(orders.map((order) => {
     const d = order.data as Record<string, string | number | undefined>;
-    const user = users.data.find((item) => item.emailAddresses.some((e) => e.emailAddress === d.email));
+    const user = users.find((item) => item.email === d.email);
     const approved = ["approved", "signed", "active"].includes(order.status);
     return {
       id: order.id, title: order.title, status: order.status, clientId: order.clientId, createdAt: order.createdAt,
       orderNo: d.orderNo, company: d.company ?? order.title, service: d.service, email: d.email, total: d.total,
       paymentStatus: d.paymentStatus, signedCopy: d.signedCopy,
       linkExpired: order.status === "awaiting" && !live.has(`order:${order.id}`),
-      login: !approved ? "locked" : user?.lastSignInAt ? "active" : user?.passwordEnabled ? "password_set" : "password_sent",
+      login: !approved ? "locked" : user?.lastSignInAt ? "active" : user?.passwordHash ? "password_set" : "password_sent",
     };
   }));
 });
@@ -217,9 +217,8 @@ router.get("/orders/agreement/:token", async (req, res): Promise<void> => {
 /** Creates the client record and login. An existing team account is never changed. */
 async function openAccount(order: PortalRecord): Promise<string | null> {
   const d = order.data as Record<string, string>;
-  const { data: found } = await clerkClient.users.getUserList({ emailAddress: [d.email], limit: 1 });
-  const existing = found[0];
-  if (existing && roleFor(existing.publicMetadata) !== "client_user") return null;
+  const [existing] = await db.select().from(appUsersTable).where(eq(appUsersTable.email, d.email)).limit(1);
+  if (existing && existing.role !== "client_user") return null;
 
   const [client] = await db.insert(records).values({
     kind: "client", title: d.company, status: "active", createdBy: "website-order",
@@ -228,16 +227,26 @@ async function openAccount(order: PortalRecord): Promise<string | null> {
   await db.update(records).set({ clientId: client.id }).where(eq(records.id, order.id));
 
   if (existing) {
-    const assigned = (existing.publicMetadata.assignedClientIds as string[] | undefined) ?? [];
-    await clerkClient.users.updateUserMetadata(existing.id, { publicMetadata: { assignedClientIds: [...assigned, String(client.id)] } });
+    const assigned = existing.assignedClientIds;
+    await db.update(appUsersTable).set({
+      assignedClientIds: [...new Set([...assigned, String(client.id)])],
+      updatedAt: new Date(),
+    }).where(eq(appUsersTable.id, existing.id));
     return existing.id;
   }
   const [firstName, ...rest] = d.name.split(/\s+/);
-  const user = await clerkClient.users.createUser({
-    emailAddress: [d.email], firstName, lastName: rest.join(" ") || undefined, skipPasswordRequirement: true,
-    publicMetadata: { role: "client_user", assignedClientIds: [String(client.id)] },
+  const id = randomUUID();
+  await db.insert(appUsersTable).values({
+    id,
+    email: d.email,
+    firstName,
+    lastName: rest.join(" ") || null,
+    role: "client_user",
+    assignedClientIds: [String(client.id)],
+    passwordHash: null,
+    status: "invited",
   });
-  return user.id;
+  return id;
 }
 
 async function accept(req: Request, res: Response, order: PortalRecord, status: "approved" | "signed", extra: Record<string, unknown>) {
@@ -322,13 +331,13 @@ router.post("/orders/agreement/:token/password-email", async (req, res): Promise
   }
   const d = order.data as Record<string, string>;
   if (await throttled(`password:${d.email}`, res)) return;
-  const { data: found } = await clerkClient.users.getUserList({ emailAddress: [d.email], limit: 1 });
+  const [user] = await db.select().from(appUsersTable).where(eq(appUsersTable.email, d.email)).limit(1);
   // Only a new account without a password gets another link from here.
-  if (!found[0] || found[0].passwordEnabled || roleFor(found[0].publicMetadata) !== "client_user") {
+  if (!user || user.passwordHash || user.role !== "client_user") {
     res.json({});
     return;
   }
-  res.json(await sendPassword(order, found[0].id, `${appUrl()}/agreement/${text(req.params.token, 100)}`));
+  res.json(await sendPassword(order, user.id, `${appUrl()}/agreement/${text(req.params.token, 100)}`));
 });
 
 /** True when an email has an order whose agreement is still waiting. */

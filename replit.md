@@ -30,7 +30,7 @@ The app helps Indian employers understand labour-law services and gives approved
 
 ## Architecture decisions
 
-- Resolve application roles from Clerk `publicMetadata` on the server for each protected API request; UI checks are not authorization.
+- Store app-owned accounts, password hashes, role assignments, invitations and revocable sessions in PostgreSQL. Enforce roles on the server; UI checks are not authorization.
 - Keep CMS draft content separate from published page and menu snapshots so a saved draft never replaces live content.
 - Use the existing website pages as fallback until an editor publishes a CMS snapshot for that route.
 - Store operational records in PostgreSQL; payment and email statuses remain tracking only until a real provider is integrated.
@@ -38,8 +38,8 @@ The app helps Indian employers understand labour-law services and gives approved
 ## Product
 
 - Public pages describe Labour Code Advisor services and capture employer enquiries.
-- Approved users have Clerk accounts, with our own sign-in screens (`routes/sign-in.ts`): client password or emailed code, staff password plus emailed code, owner password plus authenticator. Public registration is disabled.
-- Team sessions only count once their second step is recorded (`loadActor`); Clerk sign-in alone gives no team access.
+- The app uses first-party sign-in (`routes/sign-in.ts`) with PostgreSQL-backed accounts: client password or emailed code, staff password plus emailed code, owner password plus authenticator. Accounts are invitation-only; the first owner is bootstrapped locally.
+- Team sessions are created only after the required second step. No third-party identity provider handles login.
 - Email goes through SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`; optional `APP_URL` for reset links). Without it, codes show on screen in development only and email sign-in is refused when published.
 - The Admin workspace manages leads, client records, agreements, tickets, tasks, attendance/time entries, users, and audit history.
 - The CMS manages page blocks, SEO metadata, revision history, scheduled publishing, and nested header/footer/mobile menus.
@@ -56,7 +56,7 @@ The app helps Indian employers understand labour-law services and gives approved
 
 - Push schema changes to the development database only with `npm run push -w @workspace/db`; never use this command against production.
 - The public CMS API returns published snapshots only. Draft edits should not change public pages or menus until publishing.
-- Invitation acceptance lives at `/sign-up/*?` and must remain gated by the `__clerk_ticket` query parameter.
+- Invitation acceptance lives at `/sign-up/*?` and must require a valid, expiring one-time local invitation token.
 - Do not mark agreements or payments as completed through a payment provider, and do not claim ticket replies or templates sent email.
 
 ## Pointers

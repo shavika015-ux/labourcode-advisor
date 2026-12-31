@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { useAuth, useClerk } from '@clerk/react';
 import { LockKeyhole } from 'lucide-react';
 import { Link, useLocation, useSearch } from 'wouter';
 import { ClientLayout, OwnerLayout, StaffLayout } from '@/components/auth-layout';
 import { usePageTitle } from '@/components/blocks';
 import { authApi, AuthError, messageOf } from '@/lib/auth';
+import { useAuth } from '@/lib/auth-context';
 import { MailPreview, orderApi, type PreviewMail } from '@/components/order';
 import { cn } from '@/lib/utils';
 
@@ -17,8 +17,6 @@ type Challenge = {
   previewCode?: string;
   enrol?: { secret: string; uri: string };
 };
-type Session = { ticket: string; proof: string; backupCodes?: string[] };
-
 const titles: Record<Portal, string> = { client: 'Client sign in', staff: 'Staff sign in', admin: 'Owner sign in' };
 const home: Record<Portal, string> = { client: '/portal/client', staff: '/portal/entry', admin: '/portal/admin' };
 const ephemeralCookie = 'lca_open';
@@ -43,8 +41,7 @@ export default function SignInPage() {
 }
 
 function SignInFlow({ portal }: { portal: Portal }) {
-  const clerk = useClerk();
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, refresh } = useAuth();
   const [, setLocation] = useLocation();
   const dark = portal === 'admin';
 
@@ -93,14 +90,9 @@ function SignInFlow({ portal }: { portal: Portal }) {
     }
   }
 
-  async function startSession({ ticket, proof }: Session) {
-    if (!clerk.client) throw new Error('Sign-in is still loading. Please try again.');
-    if (clerk.session) await clerk.signOut(() => undefined);
+  async function finishLogin() {
+    await refresh();
     localStorage.removeItem('lca-ephemeral');
-    const attempt = await clerk.client.signIn.create({ strategy: 'ticket', ticket });
-    if (attempt.status !== 'complete') throw new Error('Sign-in could not be completed. Please contact our team.');
-    await clerk.setActive({ session: attempt.createdSessionId });
-    await authApi('session', { proof });
     if (portal === 'client') rememberChoice(keep);
   }
 
@@ -108,9 +100,9 @@ function SignInFlow({ portal }: { portal: Portal }) {
     event.preventDefault();
     void run(async () => {
       if (challenge) {
-        const session = await authApi<Session>('verify', { challengeId: challenge.challengeId, code, remember: keep });
-        await startSession(session);
-        if (session.backupCodes) setBackupCodes(session.backupCodes);
+        const result = await authApi<{ backupCodes?: string[] }>('verify', { challengeId: challenge.challengeId, code, remember: keep });
+        await finishLogin();
+        if (result.backupCodes) setBackupCodes(result.backupCodes);
         else setLocation(home[portal]);
         return;
       }
@@ -118,10 +110,10 @@ function SignInFlow({ portal }: { portal: Portal }) {
         showCode(await authApi<Challenge>('email-code', { email }));
         return;
       }
-      const result = await authApi<Challenge | ({ status: 'signed' } & Session)>('password', { email, password, portal });
+      const result = await authApi<Challenge | { status: 'signed' }>('password', { email, password, portal, remember: keep });
       if (result.status === 'code') showCode(result);
       else {
-        await startSession(result);
+        await finishLogin();
         setLocation(home[portal]);
       }
     });

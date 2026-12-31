@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useUser } from '@clerk/react';
+import { useUser } from '@/lib/auth-context';
 import { cn } from '@/lib/utils';
 import { useSave, type StaffData } from './data';
 import { Nothing, Pill, Title } from './ui';

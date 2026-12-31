@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { useClerk, useUser } from '@clerk/react';
+import { useAppAuth, useUser } from '@/lib/auth-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, Redirect, useLocation } from 'wouter';
 import {
@@ -231,8 +231,8 @@ export default function ClientWorkspace() {
   const { phone } = useSiteSettings();
   const [path] = useLocation();
   const { isLoaded, isSignedIn, user } = useUser();
-  const { signOut } = useClerk();
-  const role = user?.publicMetadata.role;
+  const { signOut } = useAppAuth();
+  const role = user?.role;
   const allowed = role === 'client' || role === 'client_user';
   const enabled = Boolean(isSignedIn) && allowed;
   const ticketsQuery = useListAdminRecords({ kind: 'ticket' }, { query: { enabled, queryKey: getListAdminRecordsQueryKey({ kind: 'ticket' }) } });
@@ -254,7 +254,7 @@ export default function ClientWorkspace() {
   const manager = text(company?.data.relationshipManager);
   const ticketId = Number(path.split('/')[4]);
   const section = NAV.slice(1).find(([, href]) => path.startsWith(href))?.[1] ?? '/portal/client';
-  const name = user.fullName || user.primaryEmailAddress?.emailAddress || '';
+  const name = user?.fullName || user?.emailAddress || '';
   const failed = ticketsQuery.isError || clientsQuery.isError;
   const loading = ticketsQuery.isLoading || clientsQuery.isLoading;
 

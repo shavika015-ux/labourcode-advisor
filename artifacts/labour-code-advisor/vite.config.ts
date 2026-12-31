@@ -11,7 +11,6 @@ try {
 } catch {
   /* no .env file */
 }
-process.env.VITE_CLERK_PUBLISHABLE_KEY ??= process.env.CLERK_PUBLISHABLE_KEY;
 
 const port = Number(process.env.PORT || process.env.WEB_PORT || 5173);
 const basePath = process.env.BASE_PATH || '/';

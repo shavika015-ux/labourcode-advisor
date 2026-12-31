@@ -1,22 +1,21 @@
-import { createHash } from "node:crypto";
 import { Router, type IRouter } from "express";
 import { and, eq } from "drizzle-orm";
-import { getAuth } from "@clerk/express";
 import { auditLogTable, db } from "@workspace/db";
 import { loadActor } from "../lib/adminAccess";
+import * as store from "../lib/authStore";
 import { writeAuditLog } from "../lib/auditLog";
 
 const router: IRouter = Router();
 
 router.post("/auth/session-audit", async (req, res): Promise<void> => {
-  const { sessionId } = getAuth(req);
-  const actor = await loadActor(req, { allowUnverified: true });
-  if (!actor || !sessionId) {
+  const actor = await loadActor(req);
+  const token = req.headers.cookie?.match(/(?:^|;\s*)lca_session=([A-Za-z0-9_-]+)/)?.[1];
+  if (!actor || !token) {
     res.status(401).json({ error: "Sign in to continue." });
     return;
   }
 
-  const sessionKey = createHash("sha256").update(sessionId).digest("hex");
+  const sessionKey = store.hash(token);
   const [existing] = await db
     .select({ id: auditLogTable.id })
     .from(auditLogTable)

@@ -1,4 +1,4 @@
-import { useUser } from '@clerk/react';
+import { useUser } from '@/lib/auth-context';
 import { Link } from 'wouter';
 import { useListAdminLeads } from '@workspace/api-client-react';
 import { addDays, code, due, iso, isHigh, list, num, overdue, short, taskOpen, text, ticketOpen, weekStart, type StaffData } from '../staff/data';
