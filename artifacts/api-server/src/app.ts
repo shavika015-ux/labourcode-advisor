@@ -29,6 +29,8 @@ app.use(
 app.use(cors({ credentials: true, origin: true }));
 // Uploaded logos travel inside the site settings.
 app.use("/api/admin/site", express.json({ limit: "300kb" }));
+// Page sections can carry compressed pictures.
+app.use("/api/admin/cms/pages", express.json({ limit: "4mb" }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

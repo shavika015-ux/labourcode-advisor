@@ -139,9 +139,9 @@ export function EmailTemplates() {
   );
 }
 
-const AREAS: Record<string, string> = { lead: 'Leads', ticket: 'Tickets', task: 'Tasks', client: 'Clients', agreement: 'Agreements', time_entry: 'Time', attendance: 'Time', leave_request: 'Time', attendance_correction: 'Time', cms_page: 'Website', cms_menu: 'Website', redirect: 'Website', email_template: 'Settings', user: 'Users', auth_session: 'Sign-in', site_settings: 'Settings' };
+const AREAS: Record<string, string> = { lead: 'Leads', ticket: 'Tickets', task: 'Tasks', client: 'Clients', agreement: 'Agreements', time_entry: 'Time', attendance: 'Time', leave_request: 'Time', attendance_correction: 'Time', cms_page: 'Website', cms_menu: 'Website', library_entry: 'Website', library_filter: 'Website', redirect: 'Website', email_template: 'Settings', user: 'Users', auth_session: 'Sign-in', site_settings: 'Settings' };
 const VERBS: Record<string, string> = { created: 'Created', updated: 'Updated', deleted: 'Deleted', published: 'Published', replied: 'Replied on', resolved: 'Resolved', invited: 'Invited', role_changed: 'Changed the role of', attachment_added: 'Attached a file to', note_added: 'Added a note to', payment_confirmed: 'Confirmed payment for', signed_in: 'Signed in', agreement_link_sent: 'Sent the agreement link for' };
-const NOUNS: Record<string, string> = { lead: 'lead', ticket: 'ticket', task: 'task', client: 'client', agreement: 'order', time_entry: 'time entry', attendance: 'attendance', leave_request: 'leave request', attendance_correction: 'attendance correction', cms_page: 'page', cms_menu: 'menu', user: 'user', redirect: 'redirect', email_template: 'email template', auth_session: '', site_settings: 'website appearance' };
+const NOUNS: Record<string, string> = { lead: 'lead', ticket: 'ticket', task: 'task', client: 'client', agreement: 'order', time_entry: 'time entry', attendance: 'attendance', leave_request: 'leave request', attendance_correction: 'attendance correction', cms_page: 'page', cms_menu: 'menu', library_entry: 'library entry', library_filter: 'library filter', user: 'user', redirect: 'redirect', email_template: 'email template', auth_session: '', site_settings: 'website appearance' };
 
 export function Audit() {
   const query = useListAdminAuditLog({ limit: 100 });

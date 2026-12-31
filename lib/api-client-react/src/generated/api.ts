@@ -27,6 +27,7 @@ import type {
 import type {
   AdminDashboard,
   AdminLead,
+  AdminLibraryResponse,
   AdminRecord,
   AdminRecordInput,
   AdminRecordUpdate,
@@ -45,26 +46,31 @@ import type {
   CmsPageRevision,
   CmsPageUpdate,
   CmsScheduleInput,
+  CreateLibraryEntry,
+  CreateLibraryFilter,
   EnquiryInput,
   EnquiryReceipt,
   GetPublishedCmsPageParams,
   HealthStatus,
   LeadInput,
   LeadUpdate,
+  LibraryCollection,
+  LibraryEntry,
+  LibraryFilter,
   ListAdminAuditLogParams,
   ListAdminLeadsParams,
+  ListAdminLibraryParams,
   ListAdminRecordsParams,
   ListCmsPagesParams,
+  PublicLibraryResponse,
+  UpdateLibraryEntry,
+  UpdateLibraryFilter,
   UserInvitationInput,
   UserRoleUpdate
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
 import type { ErrorType , BodyType } from '../custom-fetch';
-
-type AwaitedInput<T> = PromiseLike<T> | T;
-
-      type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
@@ -206,9 +212,10 @@ export const healthCheck = async ( options?: Parameters<typeof customFetch>[1]):
 
 
 export const getHealthCheckQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/healthz`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof healthCheck>>, ErrorType<unknown>>;
     }
 
 
@@ -227,7 +234,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> }
 }
 
 export type HealthCheckQueryResult = NonNullable<Awaited<ReturnType<typeof healthCheck>>>
@@ -247,7 +254,7 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> }
 /**
  * Returns server health status
  * @summary Health check
@@ -261,7 +268,7 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> }
 /**
  * Returns server health status
  * @summary Health check
@@ -269,7 +276,7 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
 export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> }
 /**
  * Returns server health status
  * @summary Health check
@@ -277,11 +284,11 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
 export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> } {
 
   const queryOptions = getHealthCheckQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthCheck>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -391,9 +398,10 @@ export const getAdminDashboard = async ( options?: Parameters<typeof customFetch
 
 
 export const getGetAdminDashboardQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/admin/dashboard`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAdminDashboard>>, ErrorType<void>>;
     }
 
 
@@ -412,7 +420,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminDashboard>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminDashboard>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminDashboard>>, TError> }
 }
 
 export type GetAdminDashboardQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminDashboard>>>
@@ -429,7 +437,7 @@ export function useGetAdminDashboard<TData = Awaited<ReturnType<typeof getAdminD
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminDashboard>>, TError> }
 /** @summary Get operational dashboard metrics */
 export function useGetAdminDashboard<TData = Awaited<ReturnType<typeof getAdminDashboard>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDashboard>>, TError, TData>> & Pick<
@@ -440,21 +448,21 @@ export function useGetAdminDashboard<TData = Awaited<ReturnType<typeof getAdminD
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminDashboard>>, TError> }
 /** @summary Get operational dashboard metrics */
 export function useGetAdminDashboard<TData = Awaited<ReturnType<typeof getAdminDashboard>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDashboard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminDashboard>>, TError> }
 /** @summary Get operational dashboard metrics */
 export function useGetAdminDashboard<TData = Awaited<ReturnType<typeof getAdminDashboard>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminDashboard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminDashboard>>, TError> } {
 
   const queryOptions = getGetAdminDashboardQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminDashboard>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -499,9 +507,10 @@ export const listAdminLeads = async (params?: ListAdminLeadsParams, options?: Pa
 
 
 export const getListAdminLeadsQueryKey = (params?: ListAdminLeadsParams,) => {
-    return [
+    const queryKey = [
     `/api/admin/leads`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAdminLeads>>, ErrorType<void>>;
     }
 
 
@@ -520,7 +529,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminLeads>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminLeads>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminLeads>>, TError> }
 }
 
 export type ListAdminLeadsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminLeads>>>
@@ -537,7 +546,7 @@ export function useListAdminLeads<TData = Awaited<ReturnType<typeof listAdminLea
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminLeads>>, TError> }
 /** @summary List enquiries as sales leads */
 export function useListAdminLeads<TData = Awaited<ReturnType<typeof listAdminLeads>>, TError = ErrorType<void>>(
  params?: ListAdminLeadsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminLeads>>, TError, TData>> & Pick<
@@ -548,21 +557,21 @@ export function useListAdminLeads<TData = Awaited<ReturnType<typeof listAdminLea
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminLeads>>, TError> }
 /** @summary List enquiries as sales leads */
 export function useListAdminLeads<TData = Awaited<ReturnType<typeof listAdminLeads>>, TError = ErrorType<void>>(
  params?: ListAdminLeadsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminLeads>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminLeads>>, TError> }
 /** @summary List enquiries as sales leads */
 export function useListAdminLeads<TData = Awaited<ReturnType<typeof listAdminLeads>>, TError = ErrorType<void>>(
  params?: ListAdminLeadsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminLeads>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminLeads>>, TError> } {
 
   const queryOptions = getListAdminLeadsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminLeads>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -752,9 +761,10 @@ export const listAdminRecords = async (params: ListAdminRecordsParams, options?:
 
 
 export const getListAdminRecordsQueryKey = (params?: ListAdminRecordsParams,) => {
-    return [
+    const queryKey = [
     `/api/admin/records`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAdminRecords>>, ErrorType<void>>;
     }
 
 
@@ -773,7 +783,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminRecords>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminRecords>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminRecords>>, TError> }
 }
 
 export type ListAdminRecordsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminRecords>>>
@@ -790,7 +800,7 @@ export function useListAdminRecords<TData = Awaited<ReturnType<typeof listAdminR
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminRecords>>, TError> }
 /** @summary List operational records */
 export function useListAdminRecords<TData = Awaited<ReturnType<typeof listAdminRecords>>, TError = ErrorType<void>>(
  params: ListAdminRecordsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRecords>>, TError, TData>> & Pick<
@@ -801,21 +811,21 @@ export function useListAdminRecords<TData = Awaited<ReturnType<typeof listAdminR
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminRecords>>, TError> }
 /** @summary List operational records */
 export function useListAdminRecords<TData = Awaited<ReturnType<typeof listAdminRecords>>, TError = ErrorType<void>>(
  params: ListAdminRecordsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRecords>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminRecords>>, TError> }
 /** @summary List operational records */
 export function useListAdminRecords<TData = Awaited<ReturnType<typeof listAdminRecords>>, TError = ErrorType<void>>(
  params: ListAdminRecordsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRecords>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminRecords>>, TError> } {
 
   const queryOptions = getListAdminRecordsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminRecords>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1070,9 +1080,10 @@ export const listClientPortalUsers = async ( options?: Parameters<typeof customF
 
 
 export const getListClientPortalUsersQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/client-portal/users`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listClientPortalUsers>>, ErrorType<void>>;
     }
 
 
@@ -1091,7 +1102,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listClientPortalUsers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listClientPortalUsers>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listClientPortalUsers>>, TError> }
 }
 
 export type ListClientPortalUsersQueryResult = NonNullable<Awaited<ReturnType<typeof listClientPortalUsers>>>
@@ -1108,7 +1119,7 @@ export function useListClientPortalUsers<TData = Awaited<ReturnType<typeof listC
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listClientPortalUsers>>, TError> }
 /** @summary List users assigned to the signed-in client's account */
 export function useListClientPortalUsers<TData = Awaited<ReturnType<typeof listClientPortalUsers>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClientPortalUsers>>, TError, TData>> & Pick<
@@ -1119,21 +1130,21 @@ export function useListClientPortalUsers<TData = Awaited<ReturnType<typeof listC
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listClientPortalUsers>>, TError> }
 /** @summary List users assigned to the signed-in client's account */
 export function useListClientPortalUsers<TData = Awaited<ReturnType<typeof listClientPortalUsers>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClientPortalUsers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listClientPortalUsers>>, TError> }
 /** @summary List users assigned to the signed-in client's account */
 export function useListClientPortalUsers<TData = Awaited<ReturnType<typeof listClientPortalUsers>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClientPortalUsers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listClientPortalUsers>>, TError> } {
 
   const queryOptions = getListClientPortalUsersQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listClientPortalUsers>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1462,9 +1473,10 @@ export const listAdminUsers = async ( options?: Parameters<typeof customFetch>[1
 
 
 export const getListAdminUsersQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/admin/users`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAdminUsers>>, ErrorType<void>>;
     }
 
 
@@ -1483,7 +1495,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminUsers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminUsers>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminUsers>>, TError> }
 }
 
 export type ListAdminUsersQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminUsers>>>
@@ -1500,7 +1512,7 @@ export function useListAdminUsers<TData = Awaited<ReturnType<typeof listAdminUse
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminUsers>>, TError> }
 /** @summary List app users and roles */
 export function useListAdminUsers<TData = Awaited<ReturnType<typeof listAdminUsers>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminUsers>>, TError, TData>> & Pick<
@@ -1511,21 +1523,21 @@ export function useListAdminUsers<TData = Awaited<ReturnType<typeof listAdminUse
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminUsers>>, TError> }
 /** @summary List app users and roles */
 export function useListAdminUsers<TData = Awaited<ReturnType<typeof listAdminUsers>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminUsers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminUsers>>, TError> }
 /** @summary List app users and roles */
 export function useListAdminUsers<TData = Awaited<ReturnType<typeof listAdminUsers>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminUsers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminUsers>>, TError> } {
 
   const queryOptions = getListAdminUsersQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminUsers>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1715,9 +1727,10 @@ export const listAdminAuditLog = async (params?: ListAdminAuditLogParams, option
 
 
 export const getListAdminAuditLogQueryKey = (params?: ListAdminAuditLogParams,) => {
-    return [
+    const queryKey = [
     `/api/admin/audit-log`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAdminAuditLog>>, ErrorType<void>>;
     }
 
 
@@ -1736,7 +1749,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminAuditLog>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminAuditLog>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminAuditLog>>, TError> }
 }
 
 export type ListAdminAuditLogQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminAuditLog>>>
@@ -1753,7 +1766,7 @@ export function useListAdminAuditLog<TData = Awaited<ReturnType<typeof listAdmin
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminAuditLog>>, TError> }
 /** @summary Read the administrative audit log */
 export function useListAdminAuditLog<TData = Awaited<ReturnType<typeof listAdminAuditLog>>, TError = ErrorType<void>>(
  params?: ListAdminAuditLogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminAuditLog>>, TError, TData>> & Pick<
@@ -1764,21 +1777,21 @@ export function useListAdminAuditLog<TData = Awaited<ReturnType<typeof listAdmin
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminAuditLog>>, TError> }
 /** @summary Read the administrative audit log */
 export function useListAdminAuditLog<TData = Awaited<ReturnType<typeof listAdminAuditLog>>, TError = ErrorType<void>>(
  params?: ListAdminAuditLogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminAuditLog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminAuditLog>>, TError> }
 /** @summary Read the administrative audit log */
 export function useListAdminAuditLog<TData = Awaited<ReturnType<typeof listAdminAuditLog>>, TError = ErrorType<void>>(
  params?: ListAdminAuditLogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminAuditLog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminAuditLog>>, TError> } {
 
   const queryOptions = getListAdminAuditLogQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminAuditLog>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1823,9 +1836,10 @@ export const listCmsPages = async (params?: ListCmsPagesParams, options?: Parame
 
 
 export const getListCmsPagesQueryKey = (params?: ListCmsPagesParams,) => {
-    return [
+    const queryKey = [
     `/api/admin/cms/pages`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listCmsPages>>, ErrorType<void>>;
     }
 
 
@@ -1844,7 +1858,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCmsPages>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCmsPages>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCmsPages>>, TError> }
 }
 
 export type ListCmsPagesQueryResult = NonNullable<Awaited<ReturnType<typeof listCmsPages>>>
@@ -1861,7 +1875,7 @@ export function useListCmsPages<TData = Awaited<ReturnType<typeof listCmsPages>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCmsPages>>, TError> }
 /** @summary List CMS pages and drafts */
 export function useListCmsPages<TData = Awaited<ReturnType<typeof listCmsPages>>, TError = ErrorType<void>>(
  params?: ListCmsPagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCmsPages>>, TError, TData>> & Pick<
@@ -1872,21 +1886,21 @@ export function useListCmsPages<TData = Awaited<ReturnType<typeof listCmsPages>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCmsPages>>, TError> }
 /** @summary List CMS pages and drafts */
 export function useListCmsPages<TData = Awaited<ReturnType<typeof listCmsPages>>, TError = ErrorType<void>>(
  params?: ListCmsPagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCmsPages>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCmsPages>>, TError> }
 /** @summary List CMS pages and drafts */
 export function useListCmsPages<TData = Awaited<ReturnType<typeof listCmsPages>>, TError = ErrorType<void>>(
  params?: ListCmsPagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCmsPages>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCmsPages>>, TError> } {
 
   const queryOptions = getListCmsPagesQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCmsPages>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1996,9 +2010,10 @@ export const getCmsPage = async (id: number, options?: Parameters<typeof customF
 
 
 export const getGetCmsPageQueryKey = (id: number,) => {
-    return [
+    const queryKey = [
     `/api/admin/cms/pages/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getCmsPage>>, ErrorType<void>>;
     }
 
 
@@ -2017,7 +2032,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCmsPage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCmsPage>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCmsPage>>, TError> }
 }
 
 export type GetCmsPageQueryResult = NonNullable<Awaited<ReturnType<typeof getCmsPage>>>
@@ -2034,7 +2049,7 @@ export function useGetCmsPage<TData = Awaited<ReturnType<typeof getCmsPage>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCmsPage>>, TError> }
 /** @summary Get a CMS page */
 export function useGetCmsPage<TData = Awaited<ReturnType<typeof getCmsPage>>, TError = ErrorType<void>>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCmsPage>>, TError, TData>> & Pick<
@@ -2045,21 +2060,21 @@ export function useGetCmsPage<TData = Awaited<ReturnType<typeof getCmsPage>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCmsPage>>, TError> }
 /** @summary Get a CMS page */
 export function useGetCmsPage<TData = Awaited<ReturnType<typeof getCmsPage>>, TError = ErrorType<void>>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCmsPage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCmsPage>>, TError> }
 /** @summary Get a CMS page */
 export function useGetCmsPage<TData = Awaited<ReturnType<typeof getCmsPage>>, TError = ErrorType<void>>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCmsPage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCmsPage>>, TError> } {
 
   const queryOptions = getGetCmsPageQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCmsPage>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2315,9 +2330,10 @@ export const listCmsPageRevisions = async (id: number, options?: Parameters<type
 
 
 export const getListCmsPageRevisionsQueryKey = (id: number,) => {
-    return [
+    const queryKey = [
     `/api/admin/cms/pages/${id}/revisions`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listCmsPageRevisions>>, ErrorType<void>>;
     }
 
 
@@ -2336,7 +2352,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCmsPageRevisions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCmsPageRevisions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCmsPageRevisions>>, TError> }
 }
 
 export type ListCmsPageRevisionsQueryResult = NonNullable<Awaited<ReturnType<typeof listCmsPageRevisions>>>
@@ -2353,7 +2369,7 @@ export function useListCmsPageRevisions<TData = Awaited<ReturnType<typeof listCm
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCmsPageRevisions>>, TError> }
 /** @summary View CMS page history */
 export function useListCmsPageRevisions<TData = Awaited<ReturnType<typeof listCmsPageRevisions>>, TError = ErrorType<void>>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCmsPageRevisions>>, TError, TData>> & Pick<
@@ -2364,21 +2380,21 @@ export function useListCmsPageRevisions<TData = Awaited<ReturnType<typeof listCm
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCmsPageRevisions>>, TError> }
 /** @summary View CMS page history */
 export function useListCmsPageRevisions<TData = Awaited<ReturnType<typeof listCmsPageRevisions>>, TError = ErrorType<void>>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCmsPageRevisions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCmsPageRevisions>>, TError> }
 /** @summary View CMS page history */
 export function useListCmsPageRevisions<TData = Awaited<ReturnType<typeof listCmsPageRevisions>>, TError = ErrorType<void>>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCmsPageRevisions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCmsPageRevisions>>, TError> } {
 
   const queryOptions = getListCmsPageRevisionsQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCmsPageRevisions>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2416,9 +2432,10 @@ export const listCmsMenus = async ( options?: Parameters<typeof customFetch>[1])
 
 
 export const getListCmsMenusQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/admin/cms/menus`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listCmsMenus>>, ErrorType<void>>;
     }
 
 
@@ -2437,7 +2454,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCmsMenus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCmsMenus>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCmsMenus>>, TError> }
 }
 
 export type ListCmsMenusQueryResult = NonNullable<Awaited<ReturnType<typeof listCmsMenus>>>
@@ -2454,7 +2471,7 @@ export function useListCmsMenus<TData = Awaited<ReturnType<typeof listCmsMenus>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCmsMenus>>, TError> }
 /** @summary List header, footer and mobile menus */
 export function useListCmsMenus<TData = Awaited<ReturnType<typeof listCmsMenus>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCmsMenus>>, TError, TData>> & Pick<
@@ -2465,21 +2482,21 @@ export function useListCmsMenus<TData = Awaited<ReturnType<typeof listCmsMenus>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCmsMenus>>, TError> }
 /** @summary List header, footer and mobile menus */
 export function useListCmsMenus<TData = Awaited<ReturnType<typeof listCmsMenus>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCmsMenus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCmsMenus>>, TError> }
 /** @summary List header, footer and mobile menus */
 export function useListCmsMenus<TData = Awaited<ReturnType<typeof listCmsMenus>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCmsMenus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCmsMenus>>, TError> } {
 
   const queryOptions = getListCmsMenusQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCmsMenus>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2669,9 +2686,10 @@ export const getPublishedCmsPage = async (params: GetPublishedCmsPageParams, opt
 
 
 export const getGetPublishedCmsPageQueryKey = (params?: GetPublishedCmsPageParams,) => {
-    return [
+    const queryKey = [
     `/api/cms/public/pages`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPublishedCmsPage>>, ErrorType<void>>;
     }
 
 
@@ -2690,7 +2708,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublishedCmsPage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublishedCmsPage>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublishedCmsPage>>, TError> }
 }
 
 export type GetPublishedCmsPageQueryResult = NonNullable<Awaited<ReturnType<typeof getPublishedCmsPage>>>
@@ -2707,7 +2725,7 @@ export function useGetPublishedCmsPage<TData = Awaited<ReturnType<typeof getPubl
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublishedCmsPage>>, TError> }
 /** @summary Get a currently published CMS page */
 export function useGetPublishedCmsPage<TData = Awaited<ReturnType<typeof getPublishedCmsPage>>, TError = ErrorType<void>>(
  params: GetPublishedCmsPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublishedCmsPage>>, TError, TData>> & Pick<
@@ -2718,21 +2736,21 @@ export function useGetPublishedCmsPage<TData = Awaited<ReturnType<typeof getPubl
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublishedCmsPage>>, TError> }
 /** @summary Get a currently published CMS page */
 export function useGetPublishedCmsPage<TData = Awaited<ReturnType<typeof getPublishedCmsPage>>, TError = ErrorType<void>>(
  params: GetPublishedCmsPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublishedCmsPage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublishedCmsPage>>, TError> }
 /** @summary Get a currently published CMS page */
 export function useGetPublishedCmsPage<TData = Awaited<ReturnType<typeof getPublishedCmsPage>>, TError = ErrorType<void>>(
  params: GetPublishedCmsPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublishedCmsPage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublishedCmsPage>>, TError> } {
 
   const queryOptions = getGetPublishedCmsPageQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublishedCmsPage>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2770,9 +2788,10 @@ export const getPublishedCmsMenu = async (placement: 'header' | 'footer' | 'mobi
 
 
 export const getGetPublishedCmsMenuQueryKey = (placement: 'header' | 'footer' | 'mobile',) => {
-    return [
+    const queryKey = [
     `/api/cms/public/menus/${placement}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPublishedCmsMenu>>, ErrorType<void>>;
     }
 
 
@@ -2791,7 +2810,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: placement !== null && placement !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublishedCmsMenu>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: placement !== null && placement !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublishedCmsMenu>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublishedCmsMenu>>, TError> }
 }
 
 export type GetPublishedCmsMenuQueryResult = NonNullable<Awaited<ReturnType<typeof getPublishedCmsMenu>>>
@@ -2808,7 +2827,7 @@ export function useGetPublishedCmsMenu<TData = Awaited<ReturnType<typeof getPubl
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublishedCmsMenu>>, TError> }
 /** @summary Get a published public navigation menu */
 export function useGetPublishedCmsMenu<TData = Awaited<ReturnType<typeof getPublishedCmsMenu>>, TError = ErrorType<void>>(
  placement: 'header' | 'footer' | 'mobile', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublishedCmsMenu>>, TError, TData>> & Pick<
@@ -2819,21 +2838,21 @@ export function useGetPublishedCmsMenu<TData = Awaited<ReturnType<typeof getPubl
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublishedCmsMenu>>, TError> }
 /** @summary Get a published public navigation menu */
 export function useGetPublishedCmsMenu<TData = Awaited<ReturnType<typeof getPublishedCmsMenu>>, TError = ErrorType<void>>(
  placement: 'header' | 'footer' | 'mobile', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublishedCmsMenu>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublishedCmsMenu>>, TError> }
 /** @summary Get a published public navigation menu */
 export function useGetPublishedCmsMenu<TData = Awaited<ReturnType<typeof getPublishedCmsMenu>>, TError = ErrorType<void>>(
  placement: 'header' | 'footer' | 'mobile', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublishedCmsMenu>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublishedCmsMenu>>, TError> } {
 
   const queryOptions = getGetPublishedCmsMenuQueryOptions(placement,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublishedCmsMenu>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2843,4 +2862,649 @@ export function useGetPublishedCmsMenu<TData = Awaited<ReturnType<typeof getPubl
 
 
 
+
+export const getGetPublicLibraryUrl = (collection: LibraryCollection,) => {
+
+
+
+
+  return `/api/library/public/${collection}`
+}
+
+/**
+ * @summary Get published content and filters for a library
+ */
+export const getPublicLibrary = async (collection: LibraryCollection, options?: Parameters<typeof customFetch>[1]): Promise<PublicLibraryResponse> => {
+
+  return customFetch<PublicLibraryResponse>(getGetPublicLibraryUrl(collection),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicLibraryQueryKey = (collection: LibraryCollection,) => {
+    const queryKey = [
+    `/api/library/public/${collection}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPublicLibrary>>, ErrorType<void>>;
+    }
+
+
+export const getGetPublicLibraryQueryOptions = <TData = Awaited<ReturnType<typeof getPublicLibrary>>, TError = ErrorType<void>>(collection: LibraryCollection, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicLibrary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicLibraryQueryKey(collection);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicLibrary>>> = ({ signal }) => getPublicLibrary(collection, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: collection !== null && collection !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicLibrary>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicLibrary>>, TError> }
+}
+
+export type GetPublicLibraryQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicLibrary>>>
+export type GetPublicLibraryQueryError = ErrorType<void>
+
+
+/** @summary Get published content and filters for a library */
+export function useGetPublicLibrary<TData = Awaited<ReturnType<typeof getPublicLibrary>>, TError = ErrorType<void>>(
+ collection: LibraryCollection, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicLibrary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicLibrary>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicLibrary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicLibrary>>, TError> }
+/** @summary Get published content and filters for a library */
+export function useGetPublicLibrary<TData = Awaited<ReturnType<typeof getPublicLibrary>>, TError = ErrorType<void>>(
+ collection: LibraryCollection, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicLibrary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicLibrary>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicLibrary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicLibrary>>, TError> }
+/** @summary Get published content and filters for a library */
+export function useGetPublicLibrary<TData = Awaited<ReturnType<typeof getPublicLibrary>>, TError = ErrorType<void>>(
+ collection: LibraryCollection, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicLibrary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicLibrary>>, TError> }
+/** @summary Get published content and filters for a library */
+export function useGetPublicLibrary<TData = Awaited<ReturnType<typeof getPublicLibrary>>, TError = ErrorType<void>>(
+ collection: LibraryCollection, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicLibrary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicLibrary>>, TError> } {
+
+  const queryOptions = getGetPublicLibraryQueryOptions(collection,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicLibrary>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListAdminLibraryUrl = (params?: ListAdminLibraryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/library?${stringifiedParams}` : `/api/admin/library`
+}
+
+/**
+ * @summary List library entries and filters for administrators
+ */
+export const listAdminLibrary = async (params?: ListAdminLibraryParams, options?: Parameters<typeof customFetch>[1]): Promise<AdminLibraryResponse> => {
+
+  return customFetch<AdminLibraryResponse>(getListAdminLibraryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminLibraryQueryKey = (params?: ListAdminLibraryParams,) => {
+    const queryKey = [
+    `/api/admin/library`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAdminLibrary>>, ErrorType<void>>;
+    }
+
+
+export const getListAdminLibraryQueryOptions = <TData = Awaited<ReturnType<typeof listAdminLibrary>>, TError = ErrorType<void>>(params?: ListAdminLibraryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminLibrary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminLibraryQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminLibrary>>> = ({ signal }) => listAdminLibrary(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminLibrary>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminLibrary>>, TError> }
+}
+
+export type ListAdminLibraryQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminLibrary>>>
+export type ListAdminLibraryQueryError = ErrorType<void>
+
+
+/** @summary List library entries and filters for administrators */
+export function useListAdminLibrary<TData = Awaited<ReturnType<typeof listAdminLibrary>>, TError = ErrorType<void>>(
+ params: undefined |  ListAdminLibraryParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminLibrary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminLibrary>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminLibrary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminLibrary>>, TError> }
+/** @summary List library entries and filters for administrators */
+export function useListAdminLibrary<TData = Awaited<ReturnType<typeof listAdminLibrary>>, TError = ErrorType<void>>(
+ params?: ListAdminLibraryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminLibrary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminLibrary>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminLibrary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminLibrary>>, TError> }
+/** @summary List library entries and filters for administrators */
+export function useListAdminLibrary<TData = Awaited<ReturnType<typeof listAdminLibrary>>, TError = ErrorType<void>>(
+ params?: ListAdminLibraryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminLibrary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminLibrary>>, TError> }
+/** @summary List library entries and filters for administrators */
+export function useListAdminLibrary<TData = Awaited<ReturnType<typeof listAdminLibrary>>, TError = ErrorType<void>>(
+ params?: ListAdminLibraryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminLibrary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminLibrary>>, TError> } {
+
+  const queryOptions = getListAdminLibraryQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminLibrary>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateLibraryEntryUrl = () => {
+
+
+
+
+  return `/api/admin/library/entries`
+}
+
+/**
+ * @summary Create a library entry
+ */
+export const createLibraryEntry = async (createLibraryEntryBody: CreateLibraryEntry, options?: Parameters<typeof customFetch>[1]): Promise<LibraryEntry> => {
+
+  return customFetch<LibraryEntry>(getCreateLibraryEntryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(createLibraryEntryBody)
+  }
+);}
+
+
+
+
+
+export const getCreateLibraryEntryMutationKey = () => ['createLibraryEntry'] as const;
+
+export const getCreateLibraryEntryMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLibraryEntry>>, TError,CreateLibraryEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createLibraryEntry>>, TError,CreateLibraryEntryMutationVariables, TContext> => {
+
+const mutationKey = getCreateLibraryEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createLibraryEntry>>, CreateLibraryEntryMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createLibraryEntry(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateLibraryEntryMutationResult = NonNullable<Awaited<ReturnType<typeof createLibraryEntry>>>
+    export type CreateLibraryEntryMutationBody = BodyType<CreateLibraryEntry>
+    export type CreateLibraryEntryMutationError = ErrorType<void>
+    export type CreateLibraryEntryMutationVariables = {data: BodyType<CreateLibraryEntry>}
+
+    /** @summary Create a library entry */
+export const useCreateLibraryEntry = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLibraryEntry>>, TError,CreateLibraryEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createLibraryEntry>>,
+        TError,
+        CreateLibraryEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateLibraryEntryMutationOptions(options), queryClient);
+    }
+
+export const getUpdateLibraryEntryUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/library/entries/${id}`
+}
+
+/**
+ * @summary Update or publish a library entry
+ */
+export const updateLibraryEntry = async (id: number,
+    updateLibraryEntryBody: UpdateLibraryEntry, options?: Parameters<typeof customFetch>[1]): Promise<LibraryEntry> => {
+
+  return customFetch<LibraryEntry>(getUpdateLibraryEntryUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateLibraryEntryBody)
+  }
+);}
+
+
+
+
+
+export const getUpdateLibraryEntryMutationKey = () => ['updateLibraryEntry'] as const;
+
+export const getUpdateLibraryEntryMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLibraryEntry>>, TError,UpdateLibraryEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateLibraryEntry>>, TError,UpdateLibraryEntryMutationVariables, TContext> => {
+
+const mutationKey = getUpdateLibraryEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateLibraryEntry>>, UpdateLibraryEntryMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateLibraryEntry(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateLibraryEntryMutationResult = NonNullable<Awaited<ReturnType<typeof updateLibraryEntry>>>
+    export type UpdateLibraryEntryMutationBody = BodyType<UpdateLibraryEntry>
+    export type UpdateLibraryEntryMutationError = ErrorType<void>
+    export type UpdateLibraryEntryMutationVariables = {id: number;data: BodyType<UpdateLibraryEntry>}
+
+    /** @summary Update or publish a library entry */
+export const useUpdateLibraryEntry = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLibraryEntry>>, TError,UpdateLibraryEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateLibraryEntry>>,
+        TError,
+        UpdateLibraryEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateLibraryEntryMutationOptions(options), queryClient);
+    }
+
+export const getDeleteLibraryEntryUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/library/entries/${id}`
+}
+
+/**
+ * @summary Delete a library entry
+ */
+export const deleteLibraryEntry = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteLibraryEntryUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteLibraryEntryMutationKey = () => ['deleteLibraryEntry'] as const;
+
+export const getDeleteLibraryEntryMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteLibraryEntry>>, TError,DeleteLibraryEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteLibraryEntry>>, TError,DeleteLibraryEntryMutationVariables, TContext> => {
+
+const mutationKey = getDeleteLibraryEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteLibraryEntry>>, DeleteLibraryEntryMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteLibraryEntry(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteLibraryEntryMutationResult = NonNullable<Awaited<ReturnType<typeof deleteLibraryEntry>>>
+
+    export type DeleteLibraryEntryMutationError = ErrorType<void>
+    export type DeleteLibraryEntryMutationVariables = {id: number}
+
+    /** @summary Delete a library entry */
+export const useDeleteLibraryEntry = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteLibraryEntry>>, TError,DeleteLibraryEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteLibraryEntry>>,
+        TError,
+        DeleteLibraryEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteLibraryEntryMutationOptions(options), queryClient);
+    }
+
+export const getCreateLibraryFilterUrl = () => {
+
+
+
+
+  return `/api/admin/library/filters`
+}
+
+/**
+ * @summary Add a custom filter
+ */
+export const createLibraryFilter = async (createLibraryFilterBody: CreateLibraryFilter, options?: Parameters<typeof customFetch>[1]): Promise<LibraryFilter> => {
+
+  return customFetch<LibraryFilter>(getCreateLibraryFilterUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(createLibraryFilterBody)
+  }
+);}
+
+
+
+
+
+export const getCreateLibraryFilterMutationKey = () => ['createLibraryFilter'] as const;
+
+export const getCreateLibraryFilterMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLibraryFilter>>, TError,CreateLibraryFilterMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createLibraryFilter>>, TError,CreateLibraryFilterMutationVariables, TContext> => {
+
+const mutationKey = getCreateLibraryFilterMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createLibraryFilter>>, CreateLibraryFilterMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createLibraryFilter(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateLibraryFilterMutationResult = NonNullable<Awaited<ReturnType<typeof createLibraryFilter>>>
+    export type CreateLibraryFilterMutationBody = BodyType<CreateLibraryFilter>
+    export type CreateLibraryFilterMutationError = ErrorType<void>
+    export type CreateLibraryFilterMutationVariables = {data: BodyType<CreateLibraryFilter>}
+
+    /** @summary Add a custom filter */
+export const useCreateLibraryFilter = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLibraryFilter>>, TError,CreateLibraryFilterMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createLibraryFilter>>,
+        TError,
+        CreateLibraryFilterMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateLibraryFilterMutationOptions(options), queryClient);
+    }
+
+export const getUpdateLibraryFilterUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/library/filters/${id}`
+}
+
+/**
+ * @summary Update a custom filter
+ */
+export const updateLibraryFilter = async (id: number,
+    updateLibraryFilterBody: UpdateLibraryFilter, options?: Parameters<typeof customFetch>[1]): Promise<LibraryFilter> => {
+
+  return customFetch<LibraryFilter>(getUpdateLibraryFilterUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateLibraryFilterBody)
+  }
+);}
+
+
+
+
+
+export const getUpdateLibraryFilterMutationKey = () => ['updateLibraryFilter'] as const;
+
+export const getUpdateLibraryFilterMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLibraryFilter>>, TError,UpdateLibraryFilterMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateLibraryFilter>>, TError,UpdateLibraryFilterMutationVariables, TContext> => {
+
+const mutationKey = getUpdateLibraryFilterMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateLibraryFilter>>, UpdateLibraryFilterMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateLibraryFilter(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateLibraryFilterMutationResult = NonNullable<Awaited<ReturnType<typeof updateLibraryFilter>>>
+    export type UpdateLibraryFilterMutationBody = BodyType<UpdateLibraryFilter>
+    export type UpdateLibraryFilterMutationError = ErrorType<void>
+    export type UpdateLibraryFilterMutationVariables = {id: number;data: BodyType<UpdateLibraryFilter>}
+
+    /** @summary Update a custom filter */
+export const useUpdateLibraryFilter = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLibraryFilter>>, TError,UpdateLibraryFilterMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateLibraryFilter>>,
+        TError,
+        UpdateLibraryFilterMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateLibraryFilterMutationOptions(options), queryClient);
+    }
+
+export const getDeleteLibraryFilterUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/library/filters/${id}`
+}
+
+/**
+ * @summary Delete a custom filter
+ */
+export const deleteLibraryFilter = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteLibraryFilterUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteLibraryFilterMutationKey = () => ['deleteLibraryFilter'] as const;
+
+export const getDeleteLibraryFilterMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteLibraryFilter>>, TError,DeleteLibraryFilterMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteLibraryFilter>>, TError,DeleteLibraryFilterMutationVariables, TContext> => {
+
+const mutationKey = getDeleteLibraryFilterMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteLibraryFilter>>, DeleteLibraryFilterMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteLibraryFilter(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteLibraryFilterMutationResult = NonNullable<Awaited<ReturnType<typeof deleteLibraryFilter>>>
+
+    export type DeleteLibraryFilterMutationError = ErrorType<void>
+    export type DeleteLibraryFilterMutationVariables = {id: number}
+
+    /** @summary Delete a custom filter */
+export const useDeleteLibraryFilter = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteLibraryFilter>>, TError,DeleteLibraryFilterMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteLibraryFilter>>,
+        TError,
+        DeleteLibraryFilterMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteLibraryFilterMutationOptions(options), queryClient);
+    }
 

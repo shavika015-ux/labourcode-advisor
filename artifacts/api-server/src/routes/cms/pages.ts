@@ -59,6 +59,8 @@ const existingSitePages = [
   { path: "/contact", slug: "contact", title: "Contact", template: "contact" },
   { path: "/resources", slug: "resources", title: "Resources", template: "resource-index" },
   { path: "/insights", slug: "insights", title: "Insights", template: "article-index" },
+  { path: "/careers", slug: "careers", title: "Careers", template: "company" },
+  { path: "/buy", slug: "buy", title: "Buy a package (checkout)", template: "checkout" },
   { path: "/insights/50-percent-wage-rule", slug: "50-percent-wage-rule", title: "The 50% wage rule", template: "article", category: "insight" },
 ];
 

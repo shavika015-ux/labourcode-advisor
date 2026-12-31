@@ -1051,3 +1051,268 @@ export const GetPublishedCmsMenuResponse = zod.object({
 })
 
 
+/**
+ * @summary Get published content and filters for a library
+ */
+export const GetPublicLibraryParams = zod.object({
+  "collection": zod.enum(['minimum-wage', 'e-library'])
+})
+
+export const GetPublicLibraryResponse = zod.object({
+  "filters": zod.array(zod.object({
+  "collection": zod.enum(['minimum-wage', 'e-library']),
+  "key": zod.string(),
+  "label": zod.string(),
+  "options": zod.array(zod.string()),
+  "isBuiltIn": zod.boolean(),
+  "position": zod.int()
+})),
+  "entries": zod.array(zod.object({
+  "id": zod.int(),
+  "collection": zod.enum(['minimum-wage', 'e-library']),
+  "title": zod.string(),
+  "summary": zod.string(),
+  "body": zod.string(),
+  "resourceUrl": zod.url().nullable(),
+  "filterValues": zod.record(zod.string(), zod.string()),
+  "publishedAt": zod.coerce.date().nullable()
+}))
+})
+
+
+/**
+ * @summary List library entries and filters for administrators
+ */
+export const ListAdminLibraryQueryParams = zod.object({
+  "collection": zod.enum(['minimum-wage', 'e-library']).optional()
+})
+
+export const ListAdminLibraryResponse = zod.object({
+  "filters": zod.array(zod.object({
+  "id": zod.int(),
+  "collection": zod.enum(['minimum-wage', 'e-library']),
+  "key": zod.string(),
+  "label": zod.string(),
+  "options": zod.array(zod.string()),
+  "isBuiltIn": zod.boolean(),
+  "position": zod.int(),
+  "createdBy": zod.string(),
+  "updatedBy": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})),
+  "entries": zod.array(zod.object({
+  "id": zod.int(),
+  "collection": zod.enum(['minimum-wage', 'e-library']),
+  "title": zod.string(),
+  "summary": zod.string(),
+  "body": zod.string(),
+  "resourceUrl": zod.url().nullable(),
+  "filterValues": zod.record(zod.string(), zod.string()),
+  "status": zod.enum(['draft', 'published']),
+  "publishedContent": zod.union([zod.object({
+  "title": zod.string(),
+  "summary": zod.string(),
+  "body": zod.string(),
+  "resourceUrl": zod.url().nullable(),
+  "filterValues": zod.record(zod.string(), zod.string())
+}),zod.null()]),
+  "publishedAt": zod.coerce.date().nullable(),
+  "createdBy": zod.string(),
+  "updatedBy": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Create a library entry
+ */
+export const createLibraryEntryBodyTitleMin = 1;
+export const createLibraryEntryBodyTitleMax = 180;
+
+export const createLibraryEntryBodySummaryMax = 500;
+
+export const createLibraryEntryBodyBodyMin = 1;
+export const createLibraryEntryBodyBodyMax = 20000;
+
+
+
+export const CreateLibraryEntryBody = zod.object({
+  "collection": zod.enum(['minimum-wage', 'e-library']),
+  "title": zod.string().min(createLibraryEntryBodyTitleMin).max(createLibraryEntryBodyTitleMax),
+  "summary": zod.string().max(createLibraryEntryBodySummaryMax).optional(),
+  "body": zod.string().min(createLibraryEntryBodyBodyMin).max(createLibraryEntryBodyBodyMax),
+  "resourceUrl": zod.url().nullish(),
+  "filterValues": zod.record(zod.string(), zod.string()).optional(),
+  "status": zod.enum(['draft', 'published']).optional()
+})
+
+export const CreateLibraryEntryResponse = zod.object({
+  "id": zod.int(),
+  "collection": zod.enum(['minimum-wage', 'e-library']),
+  "title": zod.string(),
+  "summary": zod.string(),
+  "body": zod.string(),
+  "resourceUrl": zod.url().nullable(),
+  "filterValues": zod.record(zod.string(), zod.string()),
+  "status": zod.enum(['draft', 'published']),
+  "publishedContent": zod.union([zod.object({
+  "title": zod.string(),
+  "summary": zod.string(),
+  "body": zod.string(),
+  "resourceUrl": zod.url().nullable(),
+  "filterValues": zod.record(zod.string(), zod.string())
+}),zod.null()]),
+  "publishedAt": zod.coerce.date().nullable(),
+  "createdBy": zod.string(),
+  "updatedBy": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update or publish a library entry
+ */
+export const UpdateLibraryEntryParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const updateLibraryEntryBodyTitleMin = 1;
+export const updateLibraryEntryBodyTitleMax = 180;
+
+export const updateLibraryEntryBodySummaryMax = 500;
+
+export const updateLibraryEntryBodyBodyMin = 1;
+export const updateLibraryEntryBodyBodyMax = 20000;
+
+
+
+export const UpdateLibraryEntryBody = zod.object({
+  "title": zod.string().min(updateLibraryEntryBodyTitleMin).max(updateLibraryEntryBodyTitleMax).optional(),
+  "summary": zod.string().max(updateLibraryEntryBodySummaryMax).optional(),
+  "body": zod.string().min(updateLibraryEntryBodyBodyMin).max(updateLibraryEntryBodyBodyMax).optional(),
+  "resourceUrl": zod.url().nullish(),
+  "filterValues": zod.record(zod.string(), zod.string()).optional(),
+  "status": zod.enum(['draft', 'published']).optional()
+})
+
+export const UpdateLibraryEntryResponse = zod.object({
+  "id": zod.int(),
+  "collection": zod.enum(['minimum-wage', 'e-library']),
+  "title": zod.string(),
+  "summary": zod.string(),
+  "body": zod.string(),
+  "resourceUrl": zod.url().nullable(),
+  "filterValues": zod.record(zod.string(), zod.string()),
+  "status": zod.enum(['draft', 'published']),
+  "publishedContent": zod.union([zod.object({
+  "title": zod.string(),
+  "summary": zod.string(),
+  "body": zod.string(),
+  "resourceUrl": zod.url().nullable(),
+  "filterValues": zod.record(zod.string(), zod.string())
+}),zod.null()]),
+  "publishedAt": zod.coerce.date().nullable(),
+  "createdBy": zod.string(),
+  "updatedBy": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Delete a library entry
+ */
+export const DeleteLibraryEntryParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeleteLibraryEntryResponse = zod.void()
+
+
+/**
+ * @summary Add a custom filter
+ */
+export const createLibraryFilterBodyLabelMin = 1;
+export const createLibraryFilterBodyLabelMax = 60;
+
+export const createLibraryFilterBodyOptionsItemMin = 1;
+export const createLibraryFilterBodyOptionsItemMax = 100;
+
+export const createLibraryFilterBodyOptionsMin = 1;
+export const createLibraryFilterBodyOptionsMax = 100;
+
+
+
+export const CreateLibraryFilterBody = zod.object({
+  "collection": zod.enum(['minimum-wage', 'e-library']),
+  "label": zod.string().min(createLibraryFilterBodyLabelMin).max(createLibraryFilterBodyLabelMax),
+  "options": zod.array(zod.string().min(createLibraryFilterBodyOptionsItemMin).max(createLibraryFilterBodyOptionsItemMax)).min(createLibraryFilterBodyOptionsMin).max(createLibraryFilterBodyOptionsMax)
+})
+
+export const CreateLibraryFilterResponse = zod.object({
+  "id": zod.int(),
+  "collection": zod.enum(['minimum-wage', 'e-library']),
+  "key": zod.string(),
+  "label": zod.string(),
+  "options": zod.array(zod.string()),
+  "isBuiltIn": zod.boolean(),
+  "position": zod.int(),
+  "createdBy": zod.string(),
+  "updatedBy": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update a custom filter
+ */
+export const UpdateLibraryFilterParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const updateLibraryFilterBodyLabelMin = 1;
+export const updateLibraryFilterBodyLabelMax = 60;
+
+export const updateLibraryFilterBodyOptionsItemMin = 1;
+export const updateLibraryFilterBodyOptionsItemMax = 100;
+
+export const updateLibraryFilterBodyOptionsMin = 1;
+export const updateLibraryFilterBodyOptionsMax = 100;
+
+
+
+export const UpdateLibraryFilterBody = zod.object({
+  "label": zod.string().min(updateLibraryFilterBodyLabelMin).max(updateLibraryFilterBodyLabelMax),
+  "options": zod.array(zod.string().min(updateLibraryFilterBodyOptionsItemMin).max(updateLibraryFilterBodyOptionsItemMax)).min(updateLibraryFilterBodyOptionsMin).max(updateLibraryFilterBodyOptionsMax)
+})
+
+export const UpdateLibraryFilterResponse = zod.object({
+  "id": zod.int(),
+  "collection": zod.enum(['minimum-wage', 'e-library']),
+  "key": zod.string(),
+  "label": zod.string(),
+  "options": zod.array(zod.string()),
+  "isBuiltIn": zod.boolean(),
+  "position": zod.int(),
+  "createdBy": zod.string(),
+  "updatedBy": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Delete a custom filter
+ */
+export const DeleteLibraryFilterParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeleteLibraryFilterResponse = zod.void()
+
+

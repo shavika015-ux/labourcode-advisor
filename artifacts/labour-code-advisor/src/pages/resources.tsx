@@ -2,6 +2,7 @@ import { Link } from 'wouter';
 import { Reveal, usePageTitle } from '@/components/blocks';
 import { toolGroups } from '@/data/site';
 import { toolHref } from '@/data/tool-pages';
+import { LibraryCollection } from '@/components/library-resources';
 
 export default function Resources() {
   usePageTitle('Free HR tools & labour law library');
@@ -27,6 +28,8 @@ export default function Resources() {
                 </Reveal>
               ))}
             </div>
+            {g.id === 'minimum-wages' && <LibraryCollection collection="minimum-wage" />}
+            {g.id === 'e-library' && <LibraryCollection collection="e-library" />}
           </section>
         ))}
         <div className="flex flex-col items-start gap-5 rounded-[20px] bg-cream p-7 md:flex-row md:items-center md:justify-between">

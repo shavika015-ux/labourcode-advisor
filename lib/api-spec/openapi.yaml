@@ -740,8 +740,320 @@ paths:
               schema: { $ref: "#/components/schemas/CmsMenu" }
         "404":
           description: No published menu
+  /library/public/{collection}:
+    get:
+      operationId: getPublicLibrary
+      tags: [library]
+      summary: Get published content and filters for a library
+      parameters:
+        - in: path
+          name: collection
+          required: true
+          schema: { $ref: "#/components/schemas/LibraryCollection" }
+      responses:
+        "200":
+          description: Published content and active filters
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicLibraryResponse" }
+        "400":
+          description: Invalid library
+  /admin/library:
+    get:
+      operationId: listAdminLibrary
+      tags: [library]
+      summary: List library entries and filters for administrators
+      parameters:
+        - in: query
+          name: collection
+          required: false
+          schema: { $ref: "#/components/schemas/LibraryCollection" }
+      responses:
+        "200":
+          description: Library content and filter definitions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminLibraryResponse" }
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+  /admin/library/entries:
+    post:
+      operationId: createLibraryEntry
+      tags: [library]
+      summary: Create a library entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateLibraryEntry" }
+      responses:
+        "201":
+          description: Entry created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibraryEntry" }
+        "400":
+          description: Invalid entry
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+  /admin/library/entries/{id}:
+    patch:
+      operationId: updateLibraryEntry
+      tags: [library]
+      summary: Update or publish a library entry
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateLibraryEntry" }
+      responses:
+        "200":
+          description: Entry updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibraryEntry" }
+        "400":
+          description: Invalid entry
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+        "404":
+          description: Entry not found
+    delete:
+      operationId: deleteLibraryEntry
+      tags: [library]
+      summary: Delete a library entry
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Entry deleted
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+        "404":
+          description: Entry not found
+  /admin/library/filters:
+    post:
+      operationId: createLibraryFilter
+      tags: [library]
+      summary: Add a custom filter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateLibraryFilter" }
+      responses:
+        "201":
+          description: Filter created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibraryFilter" }
+        "400":
+          description: Invalid filter
+        "401":
+          description: Authentication required
+        "403":
+          description: Insufficient permission
+        "409":
+          description: Filter already exists
+  /admin/library/filters/{id}:
+    patch:
+      operationId: updateLibraryFilter
+      tags: [library]
+      summary: Update a custom filter
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateLibraryFilter" }
+      responses:
+        "200":
+          description: Filter updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibraryFilter" }
+        "400":
+          description: Invalid filter
+        "401":
+          description: Authentication required
+        "403":
+          description: Built-in filter cannot be changed
+        "404":
+          description: Filter not found
+        "409":
+          description: Remove options currently in use first
+    delete:
+      operationId: deleteLibraryFilter
+      tags: [library]
+      summary: Delete a custom filter
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Filter deleted
+        "401":
+          description: Authentication required
+        "403":
+          description: Built-in filter cannot be deleted
+        "404":
+          description: Filter not found
+        "409":
+          description: Remove the filter from content first
 components:
   schemas:
+    LibraryCollection:
+      type: string
+      enum: [minimum-wage, e-library]
+    LibraryFilter:
+      type: object
+      required: [id, collection, key, label, options, isBuiltIn, position, createdBy, updatedBy, createdAt, updatedAt]
+      properties:
+        id: { type: integer }
+        collection: { $ref: "#/components/schemas/LibraryCollection" }
+        key: { type: string }
+        label: { type: string }
+        options: { type: array, items: { type: string } }
+        isBuiltIn: { type: boolean }
+        position: { type: integer }
+        createdBy: { type: string }
+        updatedBy: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    PublicLibraryFilter:
+      type: object
+      required: [collection, key, label, options, isBuiltIn, position]
+      properties:
+        collection: { $ref: "#/components/schemas/LibraryCollection" }
+        key: { type: string }
+        label: { type: string }
+        options: { type: array, items: { type: string } }
+        isBuiltIn: { type: boolean }
+        position: { type: integer }
+    LibraryEntryContent:
+      type: object
+      required: [title, summary, body, resourceUrl, filterValues]
+      properties:
+        title: { type: string }
+        summary: { type: string }
+        body: { type: string }
+        resourceUrl: { type: ["string", "null"], format: uri }
+        filterValues:
+          type: object
+          additionalProperties: { type: string }
+    LibraryEntry:
+      type: object
+      required: [id, collection, title, summary, body, resourceUrl, filterValues, status, publishedContent, publishedAt, createdBy, updatedBy, createdAt, updatedAt]
+      properties:
+        id: { type: integer }
+        collection: { $ref: "#/components/schemas/LibraryCollection" }
+        title: { type: string }
+        summary: { type: string }
+        body: { type: string }
+        resourceUrl: { type: ["string", "null"], format: uri }
+        filterValues:
+          type: object
+          additionalProperties: { type: string }
+        status: { type: string, enum: [draft, published] }
+        publishedContent: { oneOf: [{ $ref: "#/components/schemas/LibraryEntryContent" }, { type: "null" }] }
+        publishedAt: { type: ["string", "null"], format: date-time }
+        createdBy: { type: string }
+        updatedBy: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    PublicLibraryEntry:
+      type: object
+      required: [id, collection, title, summary, body, resourceUrl, filterValues, publishedAt]
+      properties:
+        id: { type: integer }
+        collection: { $ref: "#/components/schemas/LibraryCollection" }
+        title: { type: string }
+        summary: { type: string }
+        body: { type: string }
+        resourceUrl: { type: ["string", "null"], format: uri }
+        filterValues:
+          type: object
+          additionalProperties: { type: string }
+        publishedAt: { type: ["string", "null"], format: date-time }
+    PublicLibraryResponse:
+      type: object
+      required: [filters, entries]
+      properties:
+        filters: { type: array, items: { $ref: "#/components/schemas/PublicLibraryFilter" } }
+        entries: { type: array, items: { $ref: "#/components/schemas/PublicLibraryEntry" } }
+    AdminLibraryResponse:
+      type: object
+      required: [filters, entries]
+      properties:
+        filters: { type: array, items: { $ref: "#/components/schemas/LibraryFilter" } }
+        entries: { type: array, items: { $ref: "#/components/schemas/LibraryEntry" } }
+    CreateLibraryEntry:
+      type: object
+      required: [collection, title, body]
+      properties:
+        collection: { $ref: "#/components/schemas/LibraryCollection" }
+        title: { type: string, minLength: 1, maxLength: 180 }
+        summary: { type: string, maxLength: 500 }
+        body: { type: string, minLength: 1, maxLength: 20000 }
+        resourceUrl: { type: ["string", "null"], format: uri }
+        filterValues:
+          type: object
+          additionalProperties: { type: string }
+        status: { type: string, enum: [draft, published] }
+    UpdateLibraryEntry:
+      type: object
+      properties:
+        title: { type: string, minLength: 1, maxLength: 180 }
+        summary: { type: string, maxLength: 500 }
+        body: { type: string, minLength: 1, maxLength: 20000 }
+        resourceUrl: { type: ["string", "null"], format: uri }
+        filterValues:
+          type: object
+          additionalProperties: { type: string }
+        status: { type: string, enum: [draft, published] }
+    CreateLibraryFilter:
+      type: object
+      required: [collection, label, options]
+      properties:
+        collection: { $ref: "#/components/schemas/LibraryCollection" }
+        label: { type: string, minLength: 1, maxLength: 60 }
+        options:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { type: string, minLength: 1, maxLength: 100 }
+    UpdateLibraryFilter:
+      type: object
+      required: [label, options]
+      properties:
+        label: { type: string, minLength: 1, maxLength: 60 }
+        options:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { type: string, minLength: 1, maxLength: 100 }
     EnquiryInput:
       type: object
       required: [type, email]

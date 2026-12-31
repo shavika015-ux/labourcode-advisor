@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useUser } from '@/lib/auth-context';
 import { Link, Redirect, useLocation } from 'wouter';
 import {
-  AlignLeft, Building2, Filter, Mail, MessageSquare, Pencil, BriefcaseBusiness, Clock3, FileText, LayoutDashboard, ListChecks, Palette, Search, ShieldCheck, Users,
+  AlignLeft, Building2, Filter, Mail, MessageSquare, Pencil, BriefcaseBusiness, Clock3, FileText, LayoutDashboard, ListChecks, Palette, Search, ShieldCheck, SlidersHorizontal, Users,
 } from 'lucide-react';
 import {
   getListAdminLeadsQueryKey, getListAdminRecordsQueryKey, getListCmsPagesQueryKey, useListAdminLeads, useListAdminRecords, useListCmsPages,
@@ -19,7 +19,8 @@ import { Tasks } from './admin/tasks';
 import { OwnTime, Time } from './admin/time';
 import { Appearance } from './admin/appearance';
 import { Audit, EmailTemplates, Users as UsersPage } from './admin/settings';
-import { PageEditor, PageList, Seo } from './admin/website';
+import { PageConfiguration, PageEditor, PageList, Seo } from './admin/website';
+import LibraryAdmin from './admin/library';
 
 const NAV = [
   { label: 'Dashboard', href: '/portal/admin', icon: LayoutDashboard },
@@ -32,9 +33,11 @@ const NAV = [
 ];
 const CMS = [
   { label: 'Pages', href: '/portal/admin/cms/pages', icon: FileText },
+  { label: 'Page Configuration', href: '/portal/admin/cms/config', icon: SlidersHorizontal },
   { label: 'Menus', href: '/portal/admin/cms/menus', icon: AlignLeft },
   { label: 'Service Pages', href: '/portal/admin/cms/service-pages', icon: BriefcaseBusiness },
   { label: 'Insights', href: '/portal/admin/cms/insights', icon: Pencil },
+  { label: 'Library', href: '/portal/admin/cms/library', icon: FileText },
   { label: 'SEO & Redirects', href: '/portal/admin/cms/seo', icon: Search },
 ];
 const SETTINGS = [
@@ -118,11 +121,13 @@ export default function OwnerWorkspace() {
   // Content editors can only see their own time, so they get the personal timesheet.
   else if (path === '/portal/admin/time') content = role === 'content_editor' ? <OwnTime /> : <WithData>{(data) => <Time data={data} />}</WithData>;
   else if (path === '/portal/admin/cms/pages') content = <PageList readOnly={readOnly} />;
+  else if (path === '/portal/admin/cms/config') content = <PageConfiguration readOnly={readOnly} />;
   else if (pageId) content = <PageEditor key={pageId} id={pageId} readOnly={readOnly} />;
   else if (path === '/portal/admin/cms/menus') content = <MenuEditor readOnly={readOnly} />;
   else if (path === '/portal/admin/cms/service-pages') content = <PageList key="service" mode="service" readOnly={readOnly} />;
   else if (path === '/portal/admin/cms/insights') content = <PageList key="insights" mode="insights" readOnly={readOnly} />;
   else if (path === '/portal/admin/cms/seo') content = <Seo readOnly={readOnly} />;
+  else if (path === '/portal/admin/cms/library') content = <LibraryAdmin readOnly={readOnly} />;
   else if (path === '/portal/admin/appearance') content = <Appearance />;
   else if (path === '/portal/admin/users') content = <UsersPage />;
   else if (path === '/portal/admin/email-templates') content = <EmailTemplates />;

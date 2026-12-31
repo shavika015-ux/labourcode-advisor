@@ -5,6 +5,192 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type LibraryCollection = typeof LibraryCollection[keyof typeof LibraryCollection];
+
+
+export const LibraryCollection = {
+  'minimum-wage': 'minimum-wage',
+  'e-library': 'e-library',
+} as const;
+
+export interface LibraryFilter {
+  id: number;
+  collection: LibraryCollection;
+  key: string;
+  label: string;
+  options: string[];
+  isBuiltIn: boolean;
+  position: number;
+  createdBy: string;
+  updatedBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicLibraryFilter {
+  collection: LibraryCollection;
+  key: string;
+  label: string;
+  options: string[];
+  isBuiltIn: boolean;
+  position: number;
+}
+
+export type LibraryEntryContentFilterValues = {[key: string]: string};
+
+export interface LibraryEntryContent {
+  title: string;
+  summary: string;
+  body: string;
+  /** @nullable */
+  resourceUrl: string | null;
+  filterValues: LibraryEntryContentFilterValues;
+}
+
+export type LibraryEntryFilterValues = {[key: string]: string};
+
+export type LibraryEntryStatus = typeof LibraryEntryStatus[keyof typeof LibraryEntryStatus];
+
+
+export const LibraryEntryStatus = {
+  draft: 'draft',
+  published: 'published',
+} as const;
+
+export interface LibraryEntry {
+  id: number;
+  collection: LibraryCollection;
+  title: string;
+  summary: string;
+  body: string;
+  /** @nullable */
+  resourceUrl: string | null;
+  filterValues: LibraryEntryFilterValues;
+  status: LibraryEntryStatus;
+  publishedContent: LibraryEntryContent | null;
+  /** @nullable */
+  publishedAt: string | null;
+  createdBy: string;
+  updatedBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PublicLibraryEntryFilterValues = {[key: string]: string};
+
+export interface PublicLibraryEntry {
+  id: number;
+  collection: LibraryCollection;
+  title: string;
+  summary: string;
+  body: string;
+  /** @nullable */
+  resourceUrl: string | null;
+  filterValues: PublicLibraryEntryFilterValues;
+  /** @nullable */
+  publishedAt: string | null;
+}
+
+export interface PublicLibraryResponse {
+  filters: PublicLibraryFilter[];
+  entries: PublicLibraryEntry[];
+}
+
+export interface AdminLibraryResponse {
+  filters: LibraryFilter[];
+  entries: LibraryEntry[];
+}
+
+export type CreateLibraryEntryFilterValues = {[key: string]: string};
+
+export type CreateLibraryEntryStatus = typeof CreateLibraryEntryStatus[keyof typeof CreateLibraryEntryStatus];
+
+
+export const CreateLibraryEntryStatus = {
+  draft: 'draft',
+  published: 'published',
+} as const;
+
+export interface CreateLibraryEntry {
+  collection: LibraryCollection;
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  title: string;
+  /** @maxLength 500 */
+  summary?: string;
+  /**
+     * @minLength 1
+     * @maxLength 20000
+     */
+  body: string;
+  /** @nullable */
+  resourceUrl?: string | null;
+  filterValues?: CreateLibraryEntryFilterValues;
+  status?: CreateLibraryEntryStatus;
+}
+
+export type UpdateLibraryEntryFilterValues = {[key: string]: string};
+
+export type UpdateLibraryEntryStatus = typeof UpdateLibraryEntryStatus[keyof typeof UpdateLibraryEntryStatus];
+
+
+export const UpdateLibraryEntryStatus = {
+  draft: 'draft',
+  published: 'published',
+} as const;
+
+export interface UpdateLibraryEntry {
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  title?: string;
+  /** @maxLength 500 */
+  summary?: string;
+  /**
+     * @minLength 1
+     * @maxLength 20000
+     */
+  body?: string;
+  /** @nullable */
+  resourceUrl?: string | null;
+  filterValues?: UpdateLibraryEntryFilterValues;
+  status?: UpdateLibraryEntryStatus;
+}
+
+export interface CreateLibraryFilter {
+  collection: LibraryCollection;
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  label: string;
+  /**
+     * @minItems 1
+     * @maxItems 100
+     * @items.minLength 1
+     * @items.maxLength 100
+     */
+  options: string[];
+}
+
+export interface UpdateLibraryFilter {
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  label: string;
+  /**
+     * @minItems 1
+     * @maxItems 100
+     * @items.minLength 1
+     * @items.maxLength 100
+     */
+  options: string[];
+}
+
 export type EnquiryInputType = typeof EnquiryInputType[keyof typeof EnquiryInputType];
 
 
@@ -728,5 +914,9 @@ export const ListCmsPagesStatus = {
 
 export type GetPublishedCmsPageParams = {
   path: string;
+};
+
+export type ListAdminLibraryParams = {
+  collection?: LibraryCollection;
 };
 

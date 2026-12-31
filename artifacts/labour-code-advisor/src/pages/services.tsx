@@ -1,3 +1,4 @@
+import { DesignSections, section } from '@/lib/design-content';
 import { Link } from 'wouter';
 import { Crumbs, Reveal, usePageTitle } from '@/components/blocks';
 import { serviceGroups, serviceHref } from '@/data/site';
@@ -6,15 +7,17 @@ const groupId = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, '-');
 
 export default function Services() {
   usePageTitle('All services');
-  return (
-    <>
+  return <DesignSections sections={[
+    section('hero', 'Introduction', { heading: "All services", intro: "21 services across labour law compliance, registrations and payroll – for mid-size companies and foreign subsidiaries in India." }, (c) => (<>
       <section className="bg-navy pb-14 pt-10 text-white">
         <div className="wrap">
           <Crumbs dark items={[{ label: 'Home', href: '/' }, { label: 'Services' }]} />
-          <h1 className="h1">All services</h1>
-          <p className="mt-4 max-w-[660px] text-[17px] leading-relaxed text-ice">21 services across labour law compliance, registrations and payroll – for mid-size companies and foreign subsidiaries in India.</p>
+          <h1 className="h1">{c.heading}</h1>
+          <p className="mt-4 max-w-[660px] text-[17px] leading-relaxed text-ice">{c.intro}</p>
         </div>
       </section>
+    </>)),
+    section('list', 'Service cards', { helpText: "Not sure which service fits? We'll map your obligations on a free call.", helpButton: 'Talk to a specialist', background: 'default' }, (c) => (<>
       <div className="wrap space-y-14 py-14 md:space-y-16 md:py-[72px]">
         {serviceGroups.map((g) => (
           <section key={g.name} id={groupId(g.name)}>
@@ -34,10 +37,10 @@ export default function Services() {
           </section>
         ))}
         <div className="flex flex-col items-start gap-5 rounded-[20px] bg-cream p-7 md:flex-row md:items-center md:justify-between md:px-8">
-          <p className="font-display text-[19px] font-bold">Not sure which service fits? We'll map your obligations on a free call.</p>
-          <Link href="/contact" className="btn btn-navy btn-sm shrink-0">Talk to a specialist</Link>
+          <p className="font-display text-[19px] font-bold">{c.helpText}</p>
+          <Link href="/contact" className="btn btn-navy btn-sm shrink-0">{c.helpButton}</Link>
         </div>
       </div>
-    </>
-  );
+    </>)),
+  ]} />;
 }

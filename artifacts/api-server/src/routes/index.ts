@@ -9,6 +9,7 @@ import storageRouter from "./storage";
 import signInRouter from "./sign-in";
 import ordersRouter from "./orders";
 import siteRouter from "./site";
+import libraryRouter from "./library";
 
 const router: IRouter = Router();
 
@@ -20,6 +21,7 @@ router.use(ordersRouter);
 router.use(siteRouter);
 router.use(adminRouter);
 router.use(cmsRouter);
+router.use(libraryRouter);
 router.use(clientPortalRouter);
 router.use(storageRouter);
 

@@ -134,11 +134,13 @@ function Site() {
               <Route path="/portal/admin/tickets" component={OwnerWorkspace} />
               <Route path="/portal/admin/tasks" component={OwnerWorkspace} />
               <Route path="/portal/admin/time" component={OwnerWorkspace} />
+              <Route path="/portal/admin/cms/config" component={OwnerWorkspace} />
               <Route path="/portal/admin/cms/pages" component={OwnerWorkspace} />
               <Route path="/portal/admin/cms/pages/:id" component={OwnerWorkspace} />
               <Route path="/portal/admin/cms/menus" component={OwnerWorkspace} />
               <Route path="/portal/admin/cms/service-pages" component={OwnerWorkspace} />
               <Route path="/portal/admin/cms/insights" component={OwnerWorkspace} />
+              <Route path="/portal/admin/cms/library" component={OwnerWorkspace} />
               <Route path="/portal/admin/cms/seo" component={OwnerWorkspace} />
               <Route path="/portal/admin/users" component={OwnerWorkspace} />
               <Route path="/portal/admin/email-templates" component={OwnerWorkspace} />
