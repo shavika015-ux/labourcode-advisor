@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useSearch } from 'wouter';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getListAdminLeadsQueryKey, useCreateAdminLead, useListAdminLeads, useUpdateAdminLead, type AdminLead } from '@workspace/api-client-react';
@@ -16,6 +16,8 @@ const EMPTY = { name: '', email: '', company: '', service: '' };
 
 export function Leads() {
   const client = useQueryClient();
+  const search = useSearch();
+  const params = new URLSearchParams(search);
   const query = useListAdminLeads();
   const leads = query.data ?? [];
   const notes = useQuery({ queryKey: ['lead-notes'], queryFn: () => api<{ id: number; activity: Note[] }[]>('/admin/leads/activity') });
@@ -25,8 +27,8 @@ export function Leads() {
   const save = useSave();
   const [view, setView] = useState<'pipeline' | 'list'>('pipeline');
   const [filters, setFilters] = useState({ source: '', service: '', country: '', owner: '' });
-  const [selected, setSelected] = useState<number | null>(null);
-  const [adding, setAdding] = useState(new URLSearchParams(useSearch()).has('new'));
+  const [selected, setSelected] = useState<number | null>(Number(params.get('id')) || null);
+  const [adding, setAdding] = useState(params.has('new'));
   const [form, setForm] = useState(EMPTY);
   const [note, setNote] = useState('');
 
@@ -38,6 +40,10 @@ export function Leads() {
   const duplicate = (l: AdminLead) => emails.filter((e) => e === l.email.toLowerCase()).length > 1;
   const lead = leads.find((l) => l.id === selected) ?? shown.find((l) => l.leadStage === 'proposal') ?? shown[0];
   const activity = lead ? [...(notes.data?.find((n) => n.id === lead.id)?.activity ?? []), { body: `Lead created from ${source(lead.type).toLowerCase()}`, author: 'System', createdAt: lead.createdAt }].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : [];
+
+  useEffect(() => {
+    setSelected(Number(params.get('id')) || null);
+  }, [search]);
 
   const add = (event: FormEvent) => {
     event.preventDefault();

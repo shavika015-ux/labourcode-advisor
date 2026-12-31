@@ -29,6 +29,7 @@ import InvitationRedirect from '@/pages/invitation-redirect';
 import Resources from '@/pages/resources';
 import SignInPage from '@/pages/sign-in';
 import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/password';
+import ChangePasswordPage from '@/pages/change-password';
 import InvitationSignUpPage from '@/pages/sign-up';
 import ServicePage from '@/pages/service-detail';
 import Services from '@/pages/services';
@@ -97,7 +98,7 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
 function Site() {
   const [location] = useLocation();
   useScrollOnNavigate();
-  const authPage = location.startsWith('/sign-in') || location.startsWith('/sign-up') || location.startsWith('/portal') || location.startsWith('/agreement/') || location === '/forgot-password' || location === '/reset-password';
+  const authPage = location.startsWith('/sign-in') || location.startsWith('/sign-up') || location.startsWith('/portal') || location.startsWith('/account/') || location.startsWith('/agreement/') || location === '/forgot-password' || location === '/reset-password';
   return (
     <div className="min-h-[100dvh]">
       <SiteTheme publicPage={!authPage} />
@@ -113,6 +114,7 @@ function Site() {
               <Route path="/sign-up/*?" component={InvitationSignUpPage} />
               <Route path="/forgot-password" component={ForgotPasswordPage} />
               <Route path="/reset-password" component={ResetPasswordPage} />
+              <Route path="/account/password" component={ChangePasswordPage} />
               <Route path="/buy" component={BuyPage} />
               <Route path="/agreement/:token" component={AgreementPage} />
               <Route path="/services" component={Services} />

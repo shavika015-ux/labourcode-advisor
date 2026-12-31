@@ -9,6 +9,7 @@ import {
 } from '@workspace/api-client-react';
 import { MenuEditor } from '@/components/menu-editor';
 import { WorkspaceSidebar } from '@/components/workspace-sidebar';
+import { WorkspaceHeader } from '@/components/workspace-header';
 import { WithData } from './admin/common';
 import { Dashboard } from './admin/dashboard';
 import { Leads } from './admin/leads';
@@ -91,13 +92,17 @@ function OwnerShell({ children, current, role }: { children: ReactNode; current:
     badge: badges[item.href],
     current: current === item.href || (item.href.endsWith('/pages') && current.startsWith('/portal/admin/cms/pages/')),
   }));
+  const headerTitle = current === '/portal/admin' ? 'Operations dashboard'
+    : [...NAV, ...CMS, ...SETTINGS].find((item) => item.href === current)?.label
+      ?? (current.startsWith('/portal/admin/cms/pages/') ? 'Edit page' : 'Admin workspace');
   return <div className="owner-shell md:flex" data-testid="workspace-owner">
     <WorkspaceSidebar home={defaultRouteForRole(role)} label="Owner workspace navigation" current={current} pill={rolePill[role]} pillClass="bg-orange text-navy" sections={[
       { title: 'Operations', items: withState(visibleNav) },
       { title: 'Website CMS', items: withState(visibleCms).map((item) => ({ ...item, note: role === 'manager' ? 'VIEW' : undefined })) },
       { title: 'Owner Settings', items: role === 'super_admin' ? withState(SETTINGS) : [] },
     ]} />
-    <main className="min-w-0 flex-1 px-4 pb-10 pt-5 sm:px-7 lg:px-9 lg:pt-7">
+    <main className="min-w-0 flex-1 px-4 pb-10 sm:px-7 lg:px-9">
+      <WorkspaceHeader title={headerTitle} />
       <div className="mx-auto max-w-[1340px]">
         {children}
       </div>

@@ -3,3 +3,4 @@
 
 # Dependencies are installed again from package-lock.json.
 .local
+/generated-artifacts/

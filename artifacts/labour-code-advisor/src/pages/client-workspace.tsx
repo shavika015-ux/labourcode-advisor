@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { useAppAuth, useUser } from '@/lib/auth-context';
+import { useUser } from '@/lib/auth-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, Redirect, useLocation } from 'wouter';
 import {
@@ -8,6 +8,7 @@ import {
   type AdminRecord, type ClientTicketAttachmentInputContentType,
 } from '@workspace/api-client-react';
 import { Logo } from '@/components/header';
+import { WorkspaceHeader } from '@/components/workspace-header';
 import { usePageTitle } from '@/components/blocks';
 import { EMAIL } from '@/data/site';
 import { useSiteSettings } from '@/lib/site-settings';
@@ -231,7 +232,6 @@ export default function ClientWorkspace() {
   const { phone } = useSiteSettings();
   const [path] = useLocation();
   const { isLoaded, isSignedIn, user } = useUser();
-  const { signOut } = useAppAuth();
   const role = user?.role;
   const allowed = role === 'client' || role === 'client_user';
   const enabled = Boolean(isSignedIn) && allowed;
@@ -322,10 +322,12 @@ export default function ClientWorkspace() {
           <nav aria-label="Client portal" className="flex flex-1 gap-1 overflow-x-auto">
             {NAV.map(([label, href]) => <Link key={href} href={href} aria-current={section === href ? 'page' : undefined} className={cn('rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors hover:bg-cream', section === href && 'bg-cream font-bold')} data-testid={`link-client-${label.toLowerCase()}`}>{label}</Link>)}
           </nav>
-          <div className="flex items-center gap-3"><Avatar name={name} /><span className="text-[11px]"><b className="block">{name}</b><span className="text-[#788794]">{company?.title}</span></span><button type="button" className="sw-button" onClick={() => void signOut({ redirectUrl: import.meta.env.BASE_URL })} data-testid="button-log-out">Log out</button></div>
         </div>
       </header>
-      <main className="mx-auto max-w-[1200px] px-5 py-7">{page}</main>
+      <main className="mx-auto max-w-[1200px] px-5 pb-7 pt-0">
+        <WorkspaceHeader title={section === '/portal/client' ? 'Client dashboard' : NAV.find((item) => item[1] === section)?.[0] ?? (ticketId ? 'Ticket details' : 'Client workspace')} />
+        {page}
+      </main>
     </div>
   );
 }

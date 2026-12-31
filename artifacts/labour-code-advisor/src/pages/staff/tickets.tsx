@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useUser } from '@/lib/auth-context';
 import { useSearch } from 'wouter';
 import { FileText } from 'lucide-react';
@@ -11,9 +11,11 @@ const statuses = [['open', 'Open'], ['in_progress', 'Waiting on you'], ['waiting
 const stateLabel = (ticket: Rec) => (ticket.status === 'waiting_on_client' ? 'Waiting on client' : ticketOpen(ticket) ? 'Waiting on you' : 'Resolved');
 
 export function TicketsPage({ data }: { data: StaffData }) {
-  const requested = Number(new URLSearchParams(useSearch()).get('id'));
+  const locationSearch = useSearch();
+  const requested = Number(new URLSearchParams(locationSearch).get('id'));
   const [filter, setFilter] = useState<'all' | 'me' | 'client' | 'resolved'>('all');
   const [selectedId, setSelectedId] = useState(requested);
+  useEffect(() => setSelectedId(Number(new URLSearchParams(locationSearch).get('id')) || 0), [locationSearch]);
   const groups = {
     all: data.tickets.filter(ticketOpen),
     me: data.tickets.filter(needsMe),

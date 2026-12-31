@@ -1,5 +1,5 @@
-import { useAppAuth, useUser } from '@/lib/auth-context';
-import { LogOut, type LucideIcon } from 'lucide-react';
+import { useUser } from '@/lib/auth-context';
+import { type LucideIcon } from 'lucide-react';
 import { Link } from 'wouter';
 import { Logo } from '@/components/header';
 import { cn } from '@/lib/utils';
@@ -12,7 +12,6 @@ export function WorkspaceSidebar({ home, pill, pillClass, sections, current, lab
   home: string; pill: string; pillClass: string; sections: SideSection[]; current: string; label: string; status?: { label: string; dot: string; text: string };
 }) {
   const { user } = useUser();
-  const { signOut } = useAppAuth();
   const name = user?.fullName || user?.emailAddress || '';
   const initials = name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
   return (
@@ -46,7 +45,6 @@ export function WorkspaceSidebar({ home, pill, pillClass, sections, current, lab
             </span>
           )}
         </span>
-        <button type="button" aria-label="Log out" data-testid="button-log-out" onClick={() => void signOut({ redirectUrl: import.meta.env.BASE_URL })} className="grid size-8 place-items-center rounded-lg text-ice hover:bg-white/10 hover:text-white"><LogOut size={15} /></button>
       </div>
     </aside>
   );

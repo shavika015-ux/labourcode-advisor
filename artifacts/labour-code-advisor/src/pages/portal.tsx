@@ -5,6 +5,7 @@ import { Squares, usePageTitle } from '@/components/blocks';
 import NotFound from '@/pages/not-found';
 import { EMAIL } from '@/data/site';
 import { useSiteSettings } from '@/lib/site-settings';
+import { WorkspaceHeader } from '@/components/workspace-header';
 
 const roles: Record<string, { label: string; title: string; summary: string; modules: string[]; claim: string[] }> = {
   client: {
@@ -65,12 +66,7 @@ function Portal({ role }: { role: keyof typeof roles }) {
   return (
     <section className="min-h-[100dvh] bg-mist px-5 py-12 sm:py-16">
       <div className="mx-auto max-w-[1000px]">
-        <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-navy hover:text-rust">
-          <span className="grid size-8 grid-cols-2 gap-1">
-            <i className="rounded-sm bg-navy" /><i className="rounded-sm bg-orange" /><i className="rounded-sm bg-navy" /><i className="rounded-sm bg-navy" />
-          </span>
-          Labour Code Advisor
-        </Link>
+        <WorkspaceHeader title={config.label} />
         <div className="mt-10 overflow-hidden rounded-3xl border border-line bg-white shadow-xl shadow-navy/5 sm:mt-14">
           <div className="bg-navy px-6 py-8 text-white sm:px-10 sm:py-10">
             <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[.11em] text-orange"><ShieldCheck size={16} />{config.label}</div>

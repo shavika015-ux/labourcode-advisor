@@ -3,6 +3,7 @@ import { useUser } from '@/lib/auth-context';
 import { Activity, BookOpen, BriefcaseBusiness, CalendarDays, Clock3, ListChecks, ShieldCheck, Ticket } from 'lucide-react';
 import { Link, Redirect, useLocation } from 'wouter';
 import { WorkspaceSidebar } from '@/components/workspace-sidebar';
+import { WorkspaceHeader } from '@/components/workspace-header';
 import { taskOpen, ticketOpen, presenceStyles, usePresence, useStaffData, type StaffData } from './staff/data';
 import { Dashboard } from './staff/dashboard';
 import { TasksPage } from './staff/tasks';
@@ -40,11 +41,13 @@ function Workspace({ path, role }: { path: string; role: string }) {
   };
   const items = NAV.map((entry) => ({ ...entry, badge: badges[entry.href] }));
   const Page = pages[path];
+  const headerTitle = NAV.find((item) => item.href === path)?.label ?? 'Staff workspace';
   return (
     <div className="staff-shell md:flex" data-testid="staff-workspace">
       <WorkspaceSidebar home="/portal/staff" label="Staff workspace navigation" current={path} status={presenceStyles[status]} pill={`Staff · ${roleNames[role]}`} pillClass="bg-cream text-rust"
         sections={[{ title: 'My Work', items: items.slice(0, 5) }, { title: 'Requests', items: items.slice(5) }]} />
-      <main className="min-w-0 flex-1 px-4 pb-10 pt-6 sm:px-6">
+      <main className="min-w-0 flex-1 px-4 pb-10 sm:px-6">
+        <WorkspaceHeader title={headerTitle} />
         <div className="mx-auto max-w-[1200px]">
           {data.loading ? <p role="status" className="sw-panel p-6 text-sm">Loading your work…</p>
             : data.error ? <div role="alert" className="sw-panel p-6 text-sm">This view couldn’t load. <button type="button" className="font-bold underline" onClick={data.retry}>Try again</button></div>

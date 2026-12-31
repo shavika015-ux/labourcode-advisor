@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useUser } from '@/lib/auth-context';
 import { useSearch } from 'wouter';
 import { cn } from '@/lib/utils';
@@ -13,12 +13,16 @@ export function Tickets({ data }: { data: StaffData }) {
   const { user } = useUser();
   const { team } = useTeam();
   const save = useSave();
+  const locationSearch = useSearch();
   const [filter, setFilter] = useState(0);
-  const [selected, setSelected] = useState(Number(new URLSearchParams(useSearch()).get('id')) || 0);
+  const [selected, setSelected] = useState(Number(new URLSearchParams(locationSearch).get('id')) || 0);
   const [mode, setMode] = useState<'reply' | 'note'>('reply');
   const [body, setBody] = useState('');
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState(EMPTY);
+  useEffect(() => {
+    setSelected(Number(new URLSearchParams(locationSearch).get('id')) || 0);
+  }, [locationSearch]);
   const filters: [string, (t: Rec) => boolean][] = [
     ['Open', ticketOpen], ['Mine', (t) => ticketOpen(t) && t.assignedTo === user?.id],
     ['Waiting', (t) => t.status === 'waiting_on_client'], ['Resolved', (t) => !ticketOpen(t)],

@@ -17,6 +17,7 @@ export function Tasks({ data }: { data: StaffData }) {
   const save = useSave();
   const { team, nameOf } = useTeam();
   const query = new URLSearchParams(useSearch());
+  const searchTerm = (query.get('search') ?? '').toLocaleLowerCase();
   const [view, setView] = useState<(typeof VIEWS)[number]>('Board');
   const [staff, setStaff] = useState('');
   const [clientId, setClientId] = useState('');
@@ -25,7 +26,7 @@ export function Tasks({ data }: { data: StaffData }) {
   const empty = { title: '', clientId: query.get('client') ?? '', assignedTo: '', dueAt: iso(), category: 'PF', recurring: '' };
   const [form, setForm] = useState(empty);
   const month = iso().slice(0, 7);
-  const tasks = data.tasks.filter((t) => t.status !== 'cancelled' && (!staff || t.assignedTo === staff) && (!clientId || String(t.clientId) === clientId) && (!monthOnly || due(t).startsWith(month)))
+  const tasks = data.tasks.filter((t) => t.status !== 'cancelled' && (!searchTerm || t.title.toLocaleLowerCase().includes(searchTerm)) && (!staff || t.assignedTo === staff) && (!clientId || String(t.clientId) === clientId) && (!monthOnly || due(t).startsWith(month)))
     .sort((a, b) => due(a).localeCompare(due(b)));
   const clientName = (id: number | null) => data.clients.find((c) => c.id === id)?.title ?? 'Internal';
   const tone = (t: Rec) => !taskOpen(t) ? 'green' as const : overdue(t) ? 'red' as const : due(t) === iso() ? 'amber' as const : 'grey' as const;

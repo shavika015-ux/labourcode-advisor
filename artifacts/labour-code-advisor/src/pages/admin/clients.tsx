@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearch } from 'wouter';
 import { cn } from '@/lib/utils';
 import { code, due, iso, list, num, short, stamp, taskOpen, text, useSave, type Activity, type Rec, type StaffData } from '../staff/data';
@@ -14,13 +14,17 @@ interface Attachment { objectPath: string; name: string; uploadedAt: string }
 export function Clients({ data }: { data: StaffData }) {
   const save = useSave();
   const { team, nameOf } = useTeam();
-  const [selected, setSelected] = useState(Number(new URLSearchParams(useSearch()).get('id')) || 0);
+  const locationSearch = useSearch();
+  const [selected, setSelected] = useState(Number(new URLSearchParams(locationSearch).get('id')) || 0);
   const [tab, setTab] = useState<(typeof TABS)[number]>('Overview');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Record<string, string> | null>(null);
   const [branch, setBranch] = useState<Record<string, string> | null>(null);
   const [contact, setContact] = useState<Record<string, string> | null>(null);
   const [service, setService] = useState('');
+  useEffect(() => {
+    setSelected(Number(new URLSearchParams(locationSearch).get('id')) || 0);
+  }, [locationSearch]);
   const client = data.clients.find((c) => c.id === selected) ?? data.clients.find((c) => c.data.branches) ?? data.clients[0];
   const shown = data.clients.filter((c) => c.title.toLowerCase().includes(search.toLowerCase()));
 

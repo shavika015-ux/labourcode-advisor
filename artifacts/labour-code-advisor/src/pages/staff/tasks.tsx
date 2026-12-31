@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { cn } from '@/lib/utils';
+import { useSearch } from 'wouter';
 import { addDays, due, iso, num, overdue, short, taskOpen, text, useSave, weekStart, weekday, type Rec, type StaffData } from './data';
 import { Chip, Nothing, Pill, Title } from './ui';
 
@@ -17,6 +18,7 @@ function when(task: Rec): [string, string] {
 }
 
 export function TasksPage({ data }: { data: StaffData }) {
+  const searchTerm = (new URLSearchParams(useSearch()).get('search') ?? '').toLocaleLowerCase();
   const save = useSave();
   const [view, setView] = useState<'board' | 'list'>('board');
   const [filter, setFilter] = useState<'all' | 'overdue' | 'today' | 'week'>('all');
@@ -26,7 +28,7 @@ export function TasksPage({ data }: { data: StaffData }) {
   const monday = weekStart();
 
   const tasks = data.tasks
-    .filter((task) => task.status !== 'cancelled' && (!clientId || String(task.clientId) === clientId))
+    .filter((task) => task.status !== 'cancelled' && (!searchTerm || task.title.toLocaleLowerCase().includes(searchTerm)) && (!clientId || String(task.clientId) === clientId))
     .filter((task) => filter === 'all' || (filter === 'overdue' ? overdue(task) : filter === 'today' ? due(task) === iso() : due(task) >= monday && due(task) <= addDays(monday, 6)))
     .sort((a, b) => due(a).localeCompare(due(b)));
   const clientName = (id: number | null) => data.clients.find((client) => client.id === id)?.title ?? 'Internal';

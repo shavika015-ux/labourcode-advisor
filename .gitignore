@@ -57,3 +57,4 @@ Thumbs.db
 # Local settings and uploads
 .env
 .data/
+/generated-artifacts/

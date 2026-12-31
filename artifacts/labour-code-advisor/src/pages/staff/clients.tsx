@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearch } from 'wouter';
 import { cn } from '@/lib/utils';
 import { code, due, iso, isHigh, list, needsMe, overdue, short, stamp, taskOpen, text, ticketOpen, useSave, type Rec, type StaffData } from './data';
@@ -17,8 +17,10 @@ export function clientStatus(data: StaffData, client: Rec): [string, string] {
 const initials = (name: string) => name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
 
 export function ClientsPage({ data }: { data: StaffData }) {
-  const requested = Number(new URLSearchParams(useSearch()).get('id'));
+  const locationSearch = useSearch();
+  const requested = Number(new URLSearchParams(locationSearch).get('id'));
   const [selectedId, setSelectedId] = useState(requested);
+  useEffect(() => setSelectedId(Number(new URLSearchParams(locationSearch).get('id')) || 0), [locationSearch]);
   const selected = data.clients.find((client) => client.id === selectedId) ?? data.clients[0];
 
   return (

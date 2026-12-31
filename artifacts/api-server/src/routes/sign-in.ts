@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { Router, type IRouter, type Request, type Response } from "express";
-import { and, eq, gt } from "drizzle-orm";
-import { appUsersTable, db } from "@workspace/db";
+import { and, eq, gt, ne } from "drizzle-orm";
+import { appUsersTable, authRecordsTable, db } from "@workspace/db";
 import type { AppUser } from "@workspace/db/schema";
 import { loadActor, roleFor, type AppRole } from "../lib/adminAccess";
 import * as store from "../lib/authStore";
@@ -322,6 +322,89 @@ router.post("/auth/logout", async (req, res): Promise<void> => {
   if (token) await store.take("session", store.hash(token));
   res.clearCookie("lca_session", { path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production" });
   res.clearCookie(DEVICE_COOKIE, { path: "/api/auth", sameSite: "lax", secure: process.env.NODE_ENV === "production" });
+  res.status(204).end();
+});
+
+router.get("/auth/password-status", async (req, res): Promise<void> => {
+  const token = req.headers.cookie?.match(/(?:^|;\s*)lca_session=([A-Za-z0-9_-]+)/)?.[1];
+  if (!token) {
+    res.status(401).json({ error: "Sign in to continue." });
+    return;
+  }
+  const [session] = await db.select({ userId: authRecordsTable.userId }).from(authRecordsTable)
+    .where(and(
+      eq(authRecordsTable.kind, "session"),
+      eq(authRecordsTable.key, store.hash(token)),
+      gt(authRecordsTable.expiresAt, new Date()),
+    )).limit(1);
+  if (!session?.userId) {
+    res.status(401).json({ error: "Sign in to continue." });
+    return;
+  }
+  const [user] = await db.select().from(appUsersTable).where(eq(appUsersTable.id, session.userId)).limit(1);
+  if (!user || user.status !== "active") {
+    res.status(401).json({ error: "Sign in to continue." });
+    return;
+  }
+  res.json({ hasPassword: Boolean(user.passwordHash) });
+});
+
+router.post("/auth/change-password", async (req, res): Promise<void> => {
+  const token = req.headers.cookie?.match(/(?:^|;\s*)lca_session=([A-Za-z0-9_-]+)/)?.[1];
+  if (!token) {
+    res.status(401).json({ error: "Sign in to continue." });
+    return;
+  }
+  const sessionKey = store.hash(token);
+  const [session] = await db.select({ userId: authRecordsTable.userId }).from(authRecordsTable)
+    .where(and(
+      eq(authRecordsTable.kind, "session"),
+      eq(authRecordsTable.key, sessionKey),
+      gt(authRecordsTable.expiresAt, new Date()),
+    )).limit(1);
+  if (!session?.userId) {
+    res.status(401).json({ error: "Sign in to continue." });
+    return;
+  }
+  const [user] = await db.select().from(appUsersTable).where(eq(appUsersTable.id, session.userId)).limit(1);
+  if (!user || user.status !== "active") {
+    res.status(401).json({ error: "Sign in to continue." });
+    return;
+  }
+
+  const currentPassword = text(req.body?.currentPassword, 500);
+  const newPassword = text(req.body?.newPassword, 500);
+  if (!passwordIsStrong(newPassword)) {
+    res.status(400).json({ error: "Use at least 12 characters with uppercase and lowercase letters and a number." });
+    return;
+  }
+  if (user.passwordHash) {
+    if (!currentPassword) {
+      res.status(400).json({ error: "Enter your current password." });
+      return;
+    }
+    const attempts = await guard(user.email, res);
+    if (attempts === null) return;
+    if (!(await verifyPassword(currentPassword, user.passwordHash))) {
+      res.status(401).json({ error: "The current password is not correct." });
+      return;
+    }
+    if (await verifyPassword(newPassword, user.passwordHash)) {
+      res.status(400).json({ error: "Choose a password you have not used before." });
+      return;
+    }
+  }
+
+  await db.update(appUsersTable)
+    .set({ passwordHash: await hashPassword(newPassword), updatedAt: new Date() })
+    .where(eq(appUsersTable.id, user.id));
+  await db.delete(authRecordsTable).where(and(
+    eq(authRecordsTable.kind, "session"),
+    eq(authRecordsTable.userId, user.id),
+    ne(authRecordsTable.key, sessionKey),
+  ));
+  await store.revokeForUser("device", user.id);
+  await store.clearAttempts(user.email);
   res.status(204).end();
 });
 
