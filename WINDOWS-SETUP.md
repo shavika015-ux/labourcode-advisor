@@ -29,7 +29,7 @@ The owner can create staff and client invitations from **Users & Roles**. Local 
 are shown after creating an invitation. Press Ctrl+C to stop.
 
 ## Good to know
-- The database starts empty. Records, users and uploaded files on Replit are not copied to your computer.
+- The database starts empty. Records, users and uploaded files are not copied from any other environment.
 - Existing Clerk accounts are not imported. Create the local owner, then invite staff and client users;
   each invitee creates a new password.
 - Uploaded files are kept in the `.data\uploads` folder. Back it up with the database.

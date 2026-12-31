@@ -23,8 +23,7 @@ const text = (value: unknown, max = 160) => (typeof value === "string" ? value.t
 const rupees = (value: number) => `₹${value.toLocaleString("en-IN")}`;
 
 function appUrl(): string {
-  const domain = (process.env.REPLIT_DOMAINS || process.env.REPLIT_DEV_DOMAIN || "").split(",")[0];
-  return (process.env.APP_URL || `https://${domain}`).replace(/\/$/, "");
+  return (process.env.APP_URL || "http://localhost:5173").replace(/\/$/, "");
 }
 
 /** Preview has no mail account, so the message and its link are shown on screen instead. */

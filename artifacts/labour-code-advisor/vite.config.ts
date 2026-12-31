@@ -3,9 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 
-import runtimeErrorOverlay from '@replit/vite-plugin-runtime-error-modal';
-
-// Settings come from the root .env file on your own computer; Replit provides them itself.
+// Settings come from the root .env file.
 try {
   process.loadEnvFile(path.resolve(import.meta.dirname, '../../.env'));
 } catch {
@@ -14,31 +12,12 @@ try {
 
 const port = Number(process.env.PORT || process.env.WEB_PORT || 5173);
 const basePath = process.env.BASE_PATH || '/';
-// Replit routes /api to the API server itself; elsewhere Vite has to forward it.
-const proxy = process.env.REPL_ID
-  ? undefined
-  : { '/api': `http://localhost:${process.env.API_PORT || 8080}` };
+// Vite forwards /api to the API server.
+const proxy = { '/api': `http://localhost:${process.env.API_PORT || 8080}` };
 
 export default defineConfig({
   base: basePath,
-  plugins: [
-    react(),
-    tailwindcss({ optimize: false }),
-    runtimeErrorOverlay(),
-    ...(process.env.NODE_ENV !== 'production' &&
-    process.env.REPL_ID !== undefined
-      ? [
-          await import('@replit/vite-plugin-cartographer').then((m) =>
-            m.cartographer({
-              root: path.resolve(import.meta.dirname, '..'),
-            }),
-          ),
-          await import('@replit/vite-plugin-dev-banner').then((m) =>
-            m.devBanner(),
-          ),
-        ]
-      : []),
-  ],
+  plugins: [react(), tailwindcss({ optimize: false })],
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, 'src'),

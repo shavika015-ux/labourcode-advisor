@@ -20,9 +20,6 @@
     "codegen": "npm run codegen -w @workspace/api-spec",
     "create-owner": "node --env-file-if-exists=.env scripts/create-owner.mjs"
   },
-  "dependencies": {
-    "@replit/connectors-sdk": "^0.7.0"
-  },
   "devDependencies": {
     "concurrently": "^9.2.1",
     "cross-env": "^10.1.0",

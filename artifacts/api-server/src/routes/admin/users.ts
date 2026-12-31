@@ -116,9 +116,7 @@ router.post(
       });
     }
 
-    const appUrl = (process.env.APP_URL ||
-      `https://${(process.env.REPLIT_DOMAINS || process.env.REPLIT_DEV_DOMAIN || "").split(",")[0]}`)
-      .replace(/\/$/, "");
+    const appUrl = (process.env.APP_URL || "http://localhost:5173").replace(/\/$/, "");
     const inviteUrl = `${appUrl}/sign-up?token=${encodeURIComponent(token)}`;
     await sendUserInvitation(email, inviteUrl);
     const actor = actorFromResponse(res);

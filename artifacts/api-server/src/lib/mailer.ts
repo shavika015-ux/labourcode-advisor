@@ -11,7 +11,7 @@ export const mailConfigured = Boolean(SMTP_HOST && SMTP_USER && SMTP_PASS);
  * Codes and reset links are then returned to the browser. Never true when published.
  */
 export const previewMode =
-  !mailConfigured && !process.env.REPLIT_DEPLOYMENT && process.env.NODE_ENV === "development";
+  !mailConfigured && process.env.NODE_ENV === "development";
 
 const transport = mailConfigured
   ? nodemailer.createTransport({

@@ -13,50 +13,10 @@ const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
 
 /**
- * GET /storage/public-objects/*
- *
- * Serve public assets from PUBLIC_OBJECT_SEARCH_PATHS.
- * These are unconditionally public — no authentication or ACL checks.
- * IMPORTANT: Always provide this endpoint when object storage is set up.
- */
-router.get(
-  '/storage/public-objects/*filePath',
-  async (req: Request, res: Response) => {
-    try {
-      const raw = req.params.filePath;
-      const filePath = Array.isArray(raw) ? raw.join('/') : raw;
-      const file = await objectStorageService.searchPublicObject(filePath);
-      if (!file) {
-        res.status(404).json({ error: 'File not found' });
-        return;
-      }
-
-      const response = await objectStorageService.downloadObject(file);
-
-      res.status(response.status);
-      response.headers.forEach((value, key) => res.setHeader(key, value));
-
-      if (response.body) {
-        const nodeStream = Readable.fromWeb(
-          response.body as ReadableStream<Uint8Array>,
-        );
-        nodeStream.pipe(res);
-      } else {
-        res.end();
-      }
-    } catch (error) {
-      req.log.error({ err: error }, 'Error serving public object');
-      res.status(500).json({ error: 'Failed to serve public object' });
-    }
-  },
-);
-
-/**
  * GET /storage/objects/*
  *
- * Serve object entities from PRIVATE_OBJECT_DIR.
- * These are served from a separate path from /public-objects and can optionally
- * be protected with authentication or ACL checks based on the use case.
+ * Serve uploaded files from the storage folder.
+ * These are protected with authentication and ACL checks.
  */
 router.get('/storage/objects/*path', async (req: Request, res: Response) => {
   try {
@@ -109,10 +69,10 @@ router.get('/storage/objects/*path', async (req: Request, res: Response) => {
   }
 });
 
-/** Receives uploads when files are kept on this computer instead of Replit storage. */
+/** Receives uploads; files are kept in the storage folder on this computer or server. */
 router.put('/storage/local-upload/:id', express.raw({ type: () => true, limit: '20mb' }), async (req: Request, res: Response) => {
   const id = String(req.params.id);
-  if (!local.enabled || !local.validUpload(id, String(req.query.expires), String(req.query.sig)) || !Buffer.isBuffer(req.body)) {
+  if (!local.validUpload(id, String(req.query.expires), String(req.query.sig)) || !Buffer.isBuffer(req.body)) {
     res.status(403).json({ error: 'This upload link is not valid.' });
     return;
   }

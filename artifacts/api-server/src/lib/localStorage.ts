@@ -1,6 +1,6 @@
 /**
- * Keeps uploaded files in a local folder when the app runs outside Replit (for example on Windows).
- * On Replit, object storage is configured and none of this is used.
+ * Keeps uploaded files in a folder on this computer or server.
+ * Set LOCAL_STORAGE_DIR to choose the folder; it defaults to <project>/.data/uploads.
  */
 import { randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
@@ -8,8 +8,6 @@ import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { hash } from './authStore';
 import type { StorageObject } from './objectAcl';
-
-export const enabled = !process.env.PRIVATE_OBJECT_DIR && !process.env.REPL_ID && !process.env.REPLIT_DEPLOYMENT;
 
 // The server is started from artifacts/api-server, so this is <project>/.data/uploads.
 const folder = () => path.resolve(process.env.LOCAL_STORAGE_DIR || '../../.data/uploads');

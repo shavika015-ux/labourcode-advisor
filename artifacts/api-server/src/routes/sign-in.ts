@@ -457,8 +457,7 @@ router.post("/auth/invitation", async (req, res): Promise<void> => {
 });
 
 function appUrl(): string {
-  const domain = (process.env.REPLIT_DOMAINS || process.env.REPLIT_DEV_DOMAIN || "").split(",")[0];
-  return (process.env.APP_URL || `https://${domain}`).replace(/\/$/, "");
+  return (process.env.APP_URL || "http://localhost:5173").replace(/\/$/, "");
 }
 
 router.post("/auth/forgot", async (req, res): Promise<void> => {

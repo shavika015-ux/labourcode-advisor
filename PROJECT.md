@@ -4,7 +4,7 @@ The app helps Indian employers understand labour-law services and gives approved
 
 ## Run & Operate
 
-- `npm run dev` — API and website together (outside Replit; on Replit use the workflows)
+- `npm run dev` — API and website together
 - `npm run typecheck` — full typecheck across all packages
 - `npm run build` — typecheck + build all packages
 - `npm run codegen -w @workspace/api-spec` — regenerate API hooks and Zod schemas from the OpenAPI spec

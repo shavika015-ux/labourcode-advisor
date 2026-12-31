@@ -1,6 +1,4 @@
-import { randomUUID } from 'crypto';
 import { Readable } from 'stream';
-import { File, Storage } from '@google-cloud/storage';
 
 import {
   canAccessObject,
@@ -15,26 +13,6 @@ import * as local from './localStorage';
 
 export type { StorageObject, StorageObjectMetadata };
 
-const REPLIT_SIDECAR_ENDPOINT = 'http://127.0.0.1:1106';
-
-export const objectStorageClient = new Storage({
-  credentials: {
-    audience: 'replit',
-    subject_token_type: 'access_token',
-    token_url: `${REPLIT_SIDECAR_ENDPOINT}/token`,
-    type: 'external_account',
-    credential_source: {
-      url: `${REPLIT_SIDECAR_ENDPOINT}/credential`,
-      format: {
-        type: 'json',
-        subject_token_field_name: 'access_token',
-      },
-    },
-    universe_domain: 'googleapis.com',
-  },
-  projectId: '',
-});
-
 export class ObjectNotFoundError extends Error {
   constructor() {
     super('Object not found');
@@ -43,56 +21,11 @@ export class ObjectNotFoundError extends Error {
   }
 }
 
+/**
+ * Keeps uploaded files in a folder on this computer or server.
+ * The folder is set with LOCAL_STORAGE_DIR and defaults to <project>/.data/uploads.
+ */
 export class ObjectStorageService {
-  constructor() {}
-
-  getPublicObjectSearchPaths(): Array<string> {
-    const pathsStr = process.env.PUBLIC_OBJECT_SEARCH_PATHS || '';
-    const paths = Array.from(
-      new Set(
-        pathsStr
-          .split(',')
-          .map((path) => path.trim())
-          .filter((path) => path.length > 0),
-      ),
-    );
-    if (paths.length === 0) {
-      throw new Error(
-        "PUBLIC_OBJECT_SEARCH_PATHS not set. Create a bucket in 'Object Storage' " +
-          'tool and set PUBLIC_OBJECT_SEARCH_PATHS env var (comma-separated paths).',
-      );
-    }
-    return paths;
-  }
-
-  getPrivateObjectDir(): string {
-    const dir = process.env.PRIVATE_OBJECT_DIR || '';
-    if (!dir) {
-      throw new Error(
-        "PRIVATE_OBJECT_DIR not set. Create a bucket in 'Object Storage' " +
-          'tool and set PRIVATE_OBJECT_DIR env var.',
-      );
-    }
-    return dir;
-  }
-
-  async searchPublicObject(filePath: string): Promise<StorageObject | null> {
-    if (local.enabled) return null;
-    for (const searchPath of this.getPublicObjectSearchPaths()) {
-      const fullPath = `${searchPath}/${filePath}`;
-
-      const { bucketName, objectName } = parseObjectPath(fullPath);
-      const bucket = objectStorageClient.bucket(bucketName);
-      const file = wrapGcsFile(bucketName, bucket.file(objectName));
-
-      if (await file.exists()) {
-        return file;
-      }
-    }
-
-    return null;
-  }
-
   async downloadObject(
     file: StorageObject,
     cacheTtlSec: number = 3600,
@@ -116,78 +49,17 @@ export class ObjectStorageService {
   }
 
   async getObjectEntityUploadURL(): Promise<string> {
-    if (local.enabled) return local.uploadUrl();
-    const privateObjectDir = this.getPrivateObjectDir();
-    if (!privateObjectDir) {
-      throw new Error(
-        "PRIVATE_OBJECT_DIR not set. Create a bucket in 'Object Storage' " +
-          'tool and set PRIVATE_OBJECT_DIR env var.',
-      );
-    }
-
-    const objectId = randomUUID();
-    const fullPath = `${privateObjectDir}/uploads/${objectId}`;
-
-    const { bucketName, objectName } = parseObjectPath(fullPath);
-
-    return signObjectURL({
-      bucketName,
-      objectName,
-      method: 'PUT',
-      ttlSec: 900,
-    });
+    return local.uploadUrl();
   }
 
   async getObjectEntityFile(objectPath: string): Promise<StorageObject> {
-    if (local.enabled) {
-      const file = await local.findFile(objectPath);
-      if (!file) throw new ObjectNotFoundError();
-      return file;
-    }
-    if (!objectPath.startsWith('/objects/')) {
-      throw new ObjectNotFoundError();
-    }
-
-    const parts = objectPath.slice(1).split('/');
-    if (parts.length < 2) {
-      throw new ObjectNotFoundError();
-    }
-
-    const entityId = parts.slice(1).join('/');
-    let entityDir = this.getPrivateObjectDir();
-    if (!entityDir.endsWith('/')) {
-      entityDir = `${entityDir}/`;
-    }
-    const objectEntityPath = `${entityDir}${entityId}`;
-    const { bucketName, objectName } = parseObjectPath(objectEntityPath);
-    const bucket = objectStorageClient.bucket(bucketName);
-    const objectFile = wrapGcsFile(bucketName, bucket.file(objectName));
-    if (!(await objectFile.exists())) {
-      throw new ObjectNotFoundError();
-    }
-    return objectFile;
+    const file = await local.findFile(objectPath);
+    if (!file) throw new ObjectNotFoundError();
+    return file;
   }
 
   normalizeObjectEntityPath(rawPath: string): string {
-    if (local.enabled) return local.objectPath(rawPath);
-    if (!rawPath.startsWith('https://storage.googleapis.com/')) {
-      return rawPath;
-    }
-
-    const url = new URL(rawPath);
-    const rawObjectPath = url.pathname;
-
-    let objectEntityDir = this.getPrivateObjectDir();
-    if (!objectEntityDir.endsWith('/')) {
-      objectEntityDir = `${objectEntityDir}/`;
-    }
-
-    if (!rawObjectPath.startsWith(objectEntityDir)) {
-      return rawObjectPath;
-    }
-
-    const entityId = rawObjectPath.slice(objectEntityDir.length);
-    return `/objects/${entityId}`;
+    return local.objectPath(rawPath);
   }
 
   async trySetObjectEntityAclPolicy(
@@ -219,104 +91,4 @@ export class ObjectStorageService {
       requestedPermission: requestedPermission ?? ObjectPermission.READ,
     });
   }
-}
-
-function wrapGcsFile(bucketName: string, file: File): StorageObject {
-  return {
-    bucketName,
-    name: file.name,
-    async exists(): Promise<boolean> {
-      const [exists] = await file.exists();
-      return exists;
-    },
-    async getMetadata(): Promise<StorageObjectMetadata> {
-      const [raw] = await file.getMetadata();
-      const customMetadata: Record<string, string> = {};
-      if (raw.metadata) {
-        for (const [key, value] of Object.entries(raw.metadata)) {
-          if (value !== null && value !== undefined) {
-            customMetadata[key] = String(value);
-          }
-        }
-      }
-      const parsedSize = raw.size !== undefined ? Number(raw.size) : undefined;
-      return {
-        contentType:
-          typeof raw.contentType === 'string' ? raw.contentType : undefined,
-        size:
-          parsedSize !== undefined && Number.isFinite(parsedSize)
-            ? parsedSize
-            : undefined,
-        metadata: customMetadata,
-      };
-    },
-    async setMetadata(metadata: Record<string, string>): Promise<void> {
-      await file.setMetadata({ metadata });
-    },
-    createReadStream(): Readable {
-      return file.createReadStream();
-    },
-  };
-}
-
-function parseObjectPath(path: string): {
-  bucketName: string;
-  objectName: string;
-} {
-  if (!path.startsWith('/')) {
-    path = `/${path}`;
-  }
-  const pathParts = path.split('/');
-  if (pathParts.length < 3) {
-    throw new Error('Invalid path: must contain at least a bucket name');
-  }
-
-  const bucketName = pathParts[1];
-  const objectName = pathParts.slice(2).join('/');
-
-  return {
-    bucketName,
-    objectName,
-  };
-}
-
-async function signObjectURL({
-  bucketName,
-  objectName,
-  method,
-  ttlSec,
-}: {
-  bucketName: string;
-  objectName: string;
-  method: 'GET' | 'PUT' | 'DELETE' | 'HEAD';
-  ttlSec: number;
-}): Promise<string> {
-  const request = {
-    bucket_name: bucketName,
-    object_name: objectName,
-    method,
-    expires_at: new Date(Date.now() + ttlSec * 1000).toISOString(),
-  };
-  const response = await fetch(
-    `${REPLIT_SIDECAR_ENDPOINT}/object-storage/signed-object-url`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(request),
-      signal: AbortSignal.timeout(30_000),
-    },
-  );
-  if (!response.ok) {
-    throw new Error(
-      `Failed to sign object URL, errorcode: ${response.status}, ` +
-        `make sure you're running on Replit`,
-    );
-  }
-
-  const { signed_url: signedURL } = (await response.json()) as {
-    signed_url: string;
-  };
-  return signedURL;
 }
